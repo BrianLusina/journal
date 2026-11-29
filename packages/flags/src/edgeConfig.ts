@@ -2,12 +2,14 @@ import type { FlagProvider } from './resolve';
 
 /**
  * How long a read is reused, per server instance. Hobby allows 100,000 Edge Config reads a month and
- * pauses the store when that's exceeded; at one read per 5 minutes, an instance makes at most 288
- * a day.
+ * pauses the store when that's exceeded; at one read per 5 minutes, an instance makes about 288 a
+ * day. Failed reads aren't cached, so a failing store is retried on each render.
  */
 export const EDGE_CONFIG_TTL_MS = 300_000;
 
 const cache = new Map<string, { at: number; values: Partial<Record<string, boolean>> }>();
+// Reads still in flight, so renders that miss the cache together share one request.
+const pending = new Map<string, Promise<Partial<Record<string, boolean>>>>();
 
 /** The store's items URL, from a connection string like https://edge-config.vercel.com/<id>?token=<token>. */
 function itemsUrl(connection: string): string | undefined {
@@ -46,14 +48,22 @@ export function edgeConfigProvider(
       if (!url) return {};
       const cached = cache.get(url);
       if (cached && now() - cached.at < ttlMs) return cached.values;
-      try {
-        const values = await readItems(url, options.fetch ?? fetch);
-        cache.set(url, { at: now(), values });
-        return values;
-      } catch (error) {
-        console.warn('Flags: Edge Config could not be read', error);
-        return {};
+      let read = pending.get(url);
+      if (!read) {
+        read = readItems(url, options.fetch ?? fetch)
+          .then(values => {
+            cache.set(url, { at: now(), values });
+            return values;
+          })
+          .catch((error): Partial<Record<string, boolean>> => {
+            // A failure isn't cached: the next render tries again.
+            console.warn('Flags: Edge Config could not be read', error);
+            return {};
+          })
+          .finally(() => pending.delete(url));
+        pending.set(url, read);
       }
+      return read;
     },
   };
 }

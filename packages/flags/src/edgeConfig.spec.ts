@@ -38,6 +38,28 @@ describe('edgeConfigProvider', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('shares one read between renders that miss the cache together', async () => {
+    const pending: ((response: Response) => void)[] = [];
+    const fetch = vi.fn(() => new Promise<Response>(resolve => pending.push(resolve)));
+    const url = connection();
+    const first = edgeConfigProvider(url, { fetch, now: () => 0 }).read();
+    const second = edgeConfigProvider(url, { fetch, now: () => 0 }).read();
+
+    for (const answer of pending) answer(json({ analytics: true }));
+
+    await expect(Promise.all([first, second])).resolves.toEqual([{ analytics: true }, { analytics: true }]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads again after a shared read fails, rather than caching the failure', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(json({}, 500)).mockResolvedValueOnce(json({ analytics: true }));
+    const store = edgeConfigProvider(connection(), { fetch, now: () => 0 });
+
+    await expect(store.read()).resolves.toEqual({});
+    await expect(store.read()).resolves.toEqual({ analytics: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ['no connection string', () => undefined, () => json({})],
     ['a connection string without a token', () => 'https://edge-config.vercel.com/ecfg_notoken', () => json({})],

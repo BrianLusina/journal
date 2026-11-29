@@ -26,6 +26,18 @@ describe('resolveFlags', () => {
     await expect(resolveFlags(DEFAULTS, [broken, provider('env', { analytics: true })])).resolves.toMatchObject({ analytics: true });
   });
 
+  it('falls through a provider whose read throws before returning a promise', async () => {
+    const broken: FlagProvider = {
+      name: 'remote',
+      read: () => {
+        throw new Error('down');
+      },
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(resolveFlags(DEFAULTS, [broken, provider('env', { analytics: true })])).resolves.toMatchObject({ analytics: true });
+  });
+
   it('falls through a provider that never answers, once the timeout passes', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);

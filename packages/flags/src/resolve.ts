@@ -43,7 +43,7 @@ export async function resolveFlags<N extends string>(
   const timeoutMs = options.timeoutMs ?? FLAG_PROVIDER_TIMEOUT_MS;
   const answers = await Promise.all(
     providers.map(provider =>
-      withTimeout(provider.read(), timeoutMs).catch((error): Partial<Record<string, boolean>> => {
+      withTimeout(Promise.resolve().then(() => provider.read()), timeoutMs).catch((error): Partial<Record<string, boolean>> => {
         console.warn(`Flags: skipping the ${provider.name} provider`, error);
         return {};
       }),
