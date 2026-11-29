@@ -54,7 +54,8 @@ async function readBody(url: string, fetchItems: typeof fetch, signal: AbortSign
 
 /**
  * Flags from a Vercel Edge Config store (`EDGE_CONFIG`). Read server-side only, through `fetch` with
- * no SDK, and cached for `ttlMs`. A missing or broken store reads as no flags, never an error.
+ * no SDK, and cached for `ttlMs`. A store that isn't configured reads as no flags. A failed, malformed
+ * or slow read rejects, so `resolveFlags` skips it (falling through to env and defaults) and reports it.
  */
 export function edgeConfigProvider(
   connection: string | undefined,
@@ -77,11 +78,8 @@ export function edgeConfigProvider(
             cache.set(url, { at: now(), values });
             return values;
           })
-          .catch((error): Partial<Record<string, boolean>> => {
-            // A failure isn't cached: the next render tries again.
-            console.warn('Flags: Edge Config could not be read', error);
-            return {};
-          })
+          // A failure isn't cached, so the next render tries again; it rejects, so resolveFlags
+          // skips this provider and reports it.
           .finally(() => pending.delete(url));
         pending.set(url, read);
       }

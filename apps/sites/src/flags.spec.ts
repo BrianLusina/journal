@@ -32,6 +32,24 @@ describe('siteFlags', () => {
     await expect(siteFlags('home')).resolves.toEqual({ analytics: false });
   });
 
+  it('reports a degraded read when Edge Config fails, and falls back to SITES_FEATURES', async () => {
+    process.env.SITES_FEATURES = 'analytics=on';
+    process.env.EDGE_CONFIG = 'https://edge-config.vercel.com/ecfg_down?token=t';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
+    const onDegraded = vi.fn();
+
+    await expect(siteFlags('home', onDegraded)).resolves.toEqual({ analytics: true });
+    expect(onDegraded).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports nothing when Edge Config is simply not configured', async () => {
+    const onDegraded = vi.fn();
+
+    await siteFlags('home', onDegraded);
+
+    expect(onDegraded).not.toHaveBeenCalled();
+  });
+
   it('leaves out a flag that does not apply to the site', async () => {
     expect(SITE_FLAGS.analytics.sites).toEqual(['home', 'folio']);
     await expect(siteFlags('home')).resolves.not.toHaveProperty('blogOnly');

@@ -65,4 +65,27 @@ describe('resolveFlags', () => {
       vi.useRealTimers();
     }
   });
+
+  it('reports each provider it skips, so a page built without one can be kept out of caches', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const skipped: string[] = [];
+    const broken: FlagProvider = { name: 'broken', read: async () => Promise.reject(new Error('down')) };
+    const hung: FlagProvider = { name: 'hung', read: () => new Promise(() => undefined) };
+
+    const flags = resolveFlags(DEFAULTS, [broken, hung, provider('env', { analytics: true })], { onSkip: name => skipped.push(name) });
+    await vi.advanceTimersByTimeAsync(FLAG_PROVIDER_TIMEOUT_MS);
+
+    await expect(flags).resolves.toMatchObject({ analytics: true });
+    expect(skipped.sort()).toEqual(['broken', 'hung']);
+    vi.useRealTimers();
+  });
+
+  it('reports nothing when every provider answers', async () => {
+    const onSkip = vi.fn();
+
+    await resolveFlags(DEFAULTS, [provider('env', { analytics: true })], { onSkip });
+
+    expect(onSkip).not.toHaveBeenCalled();
+  });
 });

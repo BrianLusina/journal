@@ -38,13 +38,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export async function resolveFlags<N extends string>(
   defaults: Record<N, boolean>,
   providers: FlagProvider[],
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; onSkip?: (provider: string, error: unknown) => void } = {},
 ): Promise<Record<N, boolean>> {
   const timeoutMs = options.timeoutMs ?? FLAG_PROVIDER_TIMEOUT_MS;
   const answers = await Promise.all(
     providers.map(provider =>
       withTimeout(Promise.resolve().then(() => provider.read()), timeoutMs).catch((error): Partial<Record<string, boolean>> => {
         console.warn(`Flags: skipping the ${provider.name} provider`, error);
+        options.onSkip?.(provider.name, error);
         return {};
       }),
     ),

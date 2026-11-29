@@ -59,9 +59,9 @@ describe('edgeConfigProvider', () => {
       .mockResolvedValueOnce(json({ analytics: true }));
     const store = edgeConfigProvider(connection(), { fetch, now: () => 0, timeoutMs: 300 });
 
-    const hung = store.read();
+    const hung = expect(store.read()).rejects.toThrow('longer than 300 ms');
     await vi.advanceTimersByTimeAsync(300);
-    await expect(hung).resolves.toEqual({});
+    await hung;
 
     await expect(store.read()).resolves.toEqual({ analytics: true });
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -72,21 +72,30 @@ describe('edgeConfigProvider', () => {
     const fetch = vi.fn().mockResolvedValueOnce(json({}, 500)).mockResolvedValueOnce(json({ analytics: true }));
     const store = edgeConfigProvider(connection(), { fetch, now: () => 0 });
 
-    await expect(store.read()).resolves.toEqual({});
+    await expect(store.read()).rejects.toThrow('500');
     await expect(store.read()).resolves.toEqual({ analytics: true });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it.each([
-    ['no connection string', () => undefined, () => json({})],
-    ['a connection string without a token', () => 'https://edge-config.vercel.com/ecfg_notoken', () => json({})],
+    ['no connection string', () => undefined],
+    ['a connection string without a token', () => 'https://edge-config.vercel.com/ecfg_notoken'],
+  ])('reads nothing, and fetches nothing, with %s: the store is not configured', async (_, store) => {
+    const fetch = vi.fn();
+
+    await expect(edgeConfigProvider(store(), { fetch, now: () => 0 }).read()).resolves.toEqual({});
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  // A failure rejects, so resolveFlags skips the provider and can report the read as degraded.
+  it.each([
     ['a 401', connection, () => json({ error: 'unauthorized' }, 401)],
     ['a body that is not JSON', connection, () => ({ ok: true, status: 200, json: async () => Promise.reject(new SyntaxError('bad')) }) as unknown as Response],
     ['a body that is not an object', connection, () => json(['analytics'])],
     ['a network error', connection, () => Promise.reject(new TypeError('fetch failed'))],
-  ])('reads nothing, without throwing, with %s', async (_, store, answer) => {
+  ])('fails the read with %s', async (_, store, answer) => {
     const fetch = vi.fn().mockImplementation(answer);
 
-    await expect(edgeConfigProvider(store(), { fetch, now: () => 0 }).read()).resolves.toEqual({});
+    await expect(edgeConfigProvider(store(), { fetch, now: () => 0 }).read()).rejects.toThrow();
   });
 });

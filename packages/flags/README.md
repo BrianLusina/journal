@@ -15,7 +15,8 @@ const flags = await resolveFlags({ analytics: false }, [edgeConfigProvider(proce
   - an unknown name or value, or a malformed entry, is skipped and passed to `warn`;
   - a later entry wins.
 - **`envProvider(raw, names, warn?)`** wraps `parseFlagList` as a provider.
-- **`edgeConfigProvider(connection)`** reads a Vercel Edge Config store with the REST API over `fetch` (no SDK). `connection` is the `EDGE_CONFIG` connection string. Values that aren't booleans are ignored, flag by flag. A missing store, a failed request or a malformed body reads as no flags, never an error.
+- **`resolveFlags(defaults, providers, { timeoutMs?, onSkip? })`**: each flag from the first provider that names it, else its default. A provider that rejects, throws or takes longer than `FLAG_PROVIDER_TIMEOUT_MS` is skipped and passed to `onSkip`, and `resolveFlags` itself never rejects.
+- **`edgeConfigProvider(connection)`** reads a Vercel Edge Config store with the REST API over `fetch` (no SDK). `connection` is the `EDGE_CONFIG` connection string. Values that aren't booleans are ignored, flag by flag. A store that isn't configured reads as no flags. A failed request, a malformed body or a read slower than `FLAG_PROVIDER_TIMEOUT_MS` rejects (and is aborted), so `resolveFlags` skips the provider.
   - **Read budget:** Hobby allows 100,000 reads a month, and pauses the store for the rest of the 30-day window if exceeded. Each read is cached for `EDGE_CONFIG_TTL_MS` (5 minutes) per server instance, and renders that miss the cache together share one read. An instance therefore makes about 288 reads a day, and up to 11 always-warm instances stay under the limit (12 would make 103,680 a month). A failed read isn't cached, so while the store is failing, each render tries again.
   - **Where to read it:** at render, never in middleware, which runs on every request.
 
@@ -27,9 +28,9 @@ const flags = await resolveFlags({ analytics: false }, [edgeConfigProvider(proce
 |---|---|---|---|
 | `analytics` | off | home, folio | GA4 behind the consent banner (see "Analytics and consent" in `docs/ARCHITECTURE.md`). Vercel Web Analytics runs regardless. |
 
-Turn a flag on per environment with `SITES_FEATURES=analytics=on` on the `yggdrasil` Vercel project (it takes effect on the next deployment), or with `{ "analytics": true }` in the Edge Config store connected to it. An Edge Config change has no fixed delay. Each instance keeps its last read for 5 minutes. Production pages are also cached at the CDN (`s-maxage=300, stale-while-revalidate=86400`), so a cached page can be served stale until a request triggers a background refresh and the refresh succeeds.
+Turn a flag on per environment with `SITES_FEATURES=analytics=on` on the `yggdrasil` Vercel project (it takes effect on the next deployment), or with `{ "analytics": true }` in the Edge Config store connected to it. An Edge Config change has no fixed delay. Each instance keeps its last read for 5 minutes. Production pages are also cached at the CDN (`s-maxage=300, stale-while-revalidate=86400`), so a cached page can be served stale until a request triggers a background refresh and the refresh succeeds. Turning a flag off takes as long as turning it on. A page rendered while Edge Config failed or was slow isn't cached at all (`private, no-store`), so the fallback values don't spread.
 
-Don't turn `analytics` on in production, by either route, until P8 ships the `/privacy` page that the consent banner links to.
+Don't turn `analytics` on in production, by either route, until P8 ships the `/privacy` page that the consent banner links to, and the "Cookie settings" link that lets a reader withdraw.
 
 ## The blog
 
