@@ -16,7 +16,7 @@ const flags = await resolveFlags({ analytics: false }, [edgeConfigProvider(proce
   - a later entry wins.
 - **`envProvider(raw, names, warn?)`** wraps `parseFlagList` as a provider.
 - **`edgeConfigProvider(connection)`** reads a Vercel Edge Config store with the REST API over `fetch` (no SDK). `connection` is the `EDGE_CONFIG` connection string. Values that aren't booleans are ignored, flag by flag. A missing store, a failed request or a malformed body reads as no flags, never an error.
-  - **Read budget:** Hobby allows 100,000 reads a month, and pauses the store for the rest of the 30-day window if exceeded. Each read is cached for `EDGE_CONFIG_TTL_MS` (5 minutes) per server instance, so an instance makes at most 288 reads a day. A dozen always-warm instances stay under the limit.
+  - **Read budget:** Hobby allows 100,000 reads a month, and pauses the store for the rest of the 30-day window if exceeded. Each read is cached for `EDGE_CONFIG_TTL_MS` (5 minutes) per server instance, and renders that miss the cache together share one read. An instance therefore makes about 288 reads a day, and up to 11 always-warm instances stay under the limit (12 would make 103,680 a month). A failed read isn't cached, so while the store is failing, each render tries again.
   - **Where to read it:** at render, never in middleware, which runs on every request.
 
 ## apps/sites
@@ -27,7 +27,9 @@ const flags = await resolveFlags({ analytics: false }, [edgeConfigProvider(proce
 |---|---|---|---|
 | `analytics` | off | home, folio | GA4 behind the consent banner (see "Analytics and consent" in `docs/ARCHITECTURE.md`). Vercel Web Analytics runs regardless. |
 
-Turn a flag on per environment with `SITES_FEATURES=analytics=on` on the `yggdrasil` Vercel project (it takes effect on the next deployment), or instantly with `{ "analytics": true }` in the Edge Config store connected to it (within the 5-minute cache).
+Turn a flag on per environment with `SITES_FEATURES=analytics=on` on the `yggdrasil` Vercel project (it takes effect on the next deployment), or with `{ "analytics": true }` in the Edge Config store connected to it. An Edge Config change has no fixed delay. Each instance keeps its last read for 5 minutes. Production pages are also cached at the CDN (`s-maxage=300, stale-while-revalidate=86400`), so a cached page can be served stale until a request triggers a background refresh and the refresh succeeds.
+
+Don't turn `analytics` on in production, by either route, until P8 ships the `/privacy` page that the consent banner links to.
 
 ## The blog
 

@@ -19,7 +19,7 @@
 - **Lockfile rule:** no `name@version` may leave the root `bun.lock`. This plan adds no new third-party version: `@vercel/analytics@2.0.1` is already locked.
 - **Blog unchanged:** the blog keeps reading flags once at page load from `VITE_FEATURES`. Its built CSS stays byte-identical (the `cmp` check), and the blog parity E2E stays green. Code that moves to a package must keep its tests passing unchanged.
 - **Flags:** resolved in the order **remote → env → default**. A provider that throws, or that takes longer than its timeout (`FLAG_PROVIDER_TIMEOUT_MS = 300`), falls through to the next. Edge Config is read server-side only, never in `src/middleware.ts`.
-- **Edge Config budget:** Hobby allows 100,000 reads a month, and pauses the feature for the rest of the 30-day window if exceeded. The provider caches a read for `EDGE_CONFIG_TTL_MS = 300_000` (5 minutes) per server instance. Each instance then makes at most 288 reads a day, which keeps a dozen always-warm instances under the limit.
+- **Edge Config budget:** Hobby allows 100,000 reads a month, and pauses the feature for the rest of the 30-day window if exceeded. The provider caches a read for `EDGE_CONFIG_TTL_MS = 300_000` (5 minutes) per server instance. Each instance then makes about 288 reads a day, so up to 11 always-warm instances stay under the limit (12 would make 103,680 a month). Failed reads aren't cached and are retried on the next render.
 - **Analytics:** nothing is sent outside production. On `apps/sites`, production is `locals.site.env === 'production'`, from the P5 registry. GA4 requests start only after consent: `gtag.js` isn't even loaded before it ("basic" Consent Mode, with `analytics_storage` denied by default and granted on accept). Vercel Web Analytics runs regardless, being cookieless.
 - **GA4 ID:** the measurement ID is the blog's (`VITE_FIREBASE_MEASUREMENT_ID`), passed to `apps/sites` as `PUBLIC_GA_MEASUREMENT_ID`. It's public by design. Cookies go on `.brianlusina.com` (`cookie_domain: 'auto'` does this).
 - **Custom events (v1 names):** `resume_download`, `contact_submit` (with `outcome: 'success' | 'failure'`), `outbound_click`, `project_filter`, plus the blog's `search` and `select_content`. P7 defines and tests them; P8, P11 and P13 send them.
@@ -283,5 +283,5 @@
 
 1. Turn on Vercel Web Analytics for the `yggdrasil` project (Project → Analytics → Enable).
 2. On `yggdrasil`, set `PUBLIC_GA_MEASUREMENT_ID` to the blog's measurement ID, for Preview and Production.
-3. Optionally, create an Edge Config store, connect it to `yggdrasil` (which sets `EDGE_CONFIG`), and add `{ "analytics": true }` once you want GA4 on. Without it, `SITES_FEATURES=analytics=on` does the same through env.
+3. Optionally, create an Edge Config store, connect it to `yggdrasil` (which sets `EDGE_CONFIG`), and add `{ "analytics": true }` once you want GA4 on. Without it, `SITES_FEATURES=analytics=on` does the same through env. Either way, not in production until P8 ships `/privacy`, which the consent banner links to.
 4. In GA4, check the property's data retention and that Google Signals stays off: cross-site journeys need only the first-party cookie.
