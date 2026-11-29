@@ -1,4 +1,4 @@
-import type { FlagProvider } from './resolve';
+import { FLAG_PROVIDER_TIMEOUT_MS, type FlagProvider } from './resolve';
 
 /**
  * How long a read is reused, per server instance. Hobby allows 100,000 Edge Config reads a month and
@@ -23,8 +23,29 @@ function itemsUrl(connection: string): string | undefined {
   }
 }
 
-async function readItems(url: string, fetchItems: typeof fetch): Promise<Partial<Record<string, boolean>>> {
-  const response = await fetchItems(url);
+/**
+ * One read, given up after `timeoutMs`: the fetch is aborted, and the read rejects even if `fetch`
+ * ignores the abort. A read that never answers would otherwise stay pending and be shared by every
+ * later render.
+ */
+async function readItems(url: string, fetchItems: typeof fetch, timeoutMs: number): Promise<Partial<Record<string, boolean>>> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`Edge Config took longer than ${timeoutMs} ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([readBody(url, fetchItems, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readBody(url: string, fetchItems: typeof fetch, signal: AbortSignal): Promise<Partial<Record<string, boolean>>> {
+  const response = await fetchItems(url, { signal });
   if (!response.ok) throw new Error(`Edge Config answered ${response.status}`);
   const items: unknown = await response.json();
   if (typeof items !== 'object' || items === null || Array.isArray(items)) throw new Error('Edge Config answered no items object');
@@ -37,10 +58,11 @@ async function readItems(url: string, fetchItems: typeof fetch): Promise<Partial
  */
 export function edgeConfigProvider(
   connection: string | undefined,
-  options: { ttlMs?: number; fetch?: typeof fetch; now?: () => number } = {},
+  options: { ttlMs?: number; timeoutMs?: number; fetch?: typeof fetch; now?: () => number } = {},
 ): FlagProvider {
   const ttlMs = options.ttlMs ?? EDGE_CONFIG_TTL_MS;
   const now = options.now ?? Date.now;
+  const timeoutMs = options.timeoutMs ?? FLAG_PROVIDER_TIMEOUT_MS;
   return {
     name: 'edge-config',
     async read() {
@@ -50,7 +72,7 @@ export function edgeConfigProvider(
       if (cached && now() - cached.at < ttlMs) return cached.values;
       let read = pending.get(url);
       if (!read) {
-        read = readItems(url, options.fetch ?? fetch)
+        read = readItems(url, options.fetch ?? fetch, timeoutMs)
           .then(values => {
             cache.set(url, { at: now(), values });
             return values;

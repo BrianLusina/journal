@@ -14,7 +14,7 @@ describe('edgeConfigProvider', () => {
     await expect(edgeConfigProvider('https://edge-config.vercel.com/ecfg_abc?token=tok-1', { fetch, now: () => 0 }).read()).resolves.toEqual({
       analytics: true,
     });
-    expect(fetch).toHaveBeenCalledWith('https://edge-config.vercel.com/ecfg_abc/items?token=tok-1');
+    expect(fetch).toHaveBeenCalledWith('https://edge-config.vercel.com/ecfg_abc/items?token=tok-1', { signal: expect.any(AbortSignal) });
   });
 
   it('keeps boolean values only, flag by flag', async () => {
@@ -49,6 +49,23 @@ describe('edgeConfigProvider', () => {
 
     await expect(Promise.all([first, second])).resolves.toEqual([{ analytics: true }, { analytics: true }]);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up on a read that never answers, so the next render reads again', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(new Promise<Response>(() => undefined))
+      .mockResolvedValueOnce(json({ analytics: true }));
+    const store = edgeConfigProvider(connection(), { fetch, now: () => 0, timeoutMs: 300 });
+
+    const hung = store.read();
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(hung).resolves.toEqual({});
+
+    await expect(store.read()).resolves.toEqual({ analytics: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 
   it('reads again after a shared read fails, rather than caching the failure', async () => {
