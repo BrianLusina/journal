@@ -80,3 +80,41 @@ describe.each([
   });
 });
 
+describe('createAnalytics when consent is withdrawn', () => {
+  it('denies analytics storage and stops sending', () => {
+    const analytics = production();
+    analytics.grant();
+
+    analytics.revoke();
+    analytics.pageview('/after');
+    analytics.event({ name: 'resume_download' });
+
+    expect(dataLayer().at(-1)).toEqual(['consent', 'update', { analytics_storage: 'denied' }]);
+    expect(dataLayer().some(entry => entry[0] === 'event')).toBe(false);
+  });
+
+  it('expires the GA cookies on the host and on every parent domain, even if it never granted', () => {
+    const writes: string[] = [];
+    const fake = {
+      location: { hostname: 'folio.brianlusina.com' },
+      document: {
+        get cookie() {
+          return '_ga=GA1.1.1; _ga_ABC123=GS1.1; consent=granted; other=1';
+        },
+        set cookie(value: string) {
+          writes.push(value);
+        },
+      },
+    } as unknown as Window;
+
+    createAnalytics({ site: 'folio', isProduction: true, measurementId: ID, window: fake }).revoke();
+
+    expect(writes).toEqual(
+      ['_ga', '_ga_ABC123'].flatMap(name => [
+        `${name}=; Max-Age=0; Path=/`,
+        `${name}=; Max-Age=0; Path=/; Domain=.folio.brianlusina.com`,
+        `${name}=; Max-Age=0; Path=/; Domain=.brianlusina.com`,
+      ]),
+    );
+  });
+});

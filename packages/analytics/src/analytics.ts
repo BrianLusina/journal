@@ -6,6 +6,8 @@ type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag };
 export type SiteAnalytics = {
   /** The reader accepted analytics cookies: load gtag.js and start sending. */
   grant(): void;
+  /** The reader withdrew consent: deny analytics storage, stop sending, and expire GA's cookies. */
+  revoke(): void;
   pageview(path: string): void;
   event(event: SiteEvent): void;
 };
@@ -25,12 +27,13 @@ export function createAnalytics(options: {
   const { site, isProduction, measurementId } = options;
   const enabled = isProduction && Boolean(measurementId);
   let gtag: Gtag | undefined;
+  const currentWindow = () => (options.window ?? window) as GtagWindow;
 
   return {
     grant() {
       if (!enabled || gtag) return;
       // Read here, not when created: the server renders an island before it hydrates, and has no window.
-      const win = (options.window ?? window) as GtagWindow;
+      const win = currentWindow();
       win.dataLayer = win.dataLayer ?? [];
       // gtag.js reads the queued `arguments` objects, exactly as Google's snippet pushes them.
       gtag = function gtag() {
@@ -47,6 +50,11 @@ export function createAnalytics(options: {
       script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId!)}`;
       win.document.head.appendChild(script);
     },
+    revoke() {
+      gtag?.('consent', 'update', { analytics_storage: 'denied' });
+      gtag = undefined;
+      expireGaCookies(currentWindow());
+    },
     pageview(path) {
       gtag?.('event', 'page_view', { page_path: path, site });
     },
@@ -54,4 +62,21 @@ export function createAnalytics(options: {
       gtag?.('event', event.name, { ...eventParams(event), site });
     },
   };
+}
+
+/**
+ * GA sets `_ga` and `_ga_<id>` with `cookie_domain: 'auto'`: on the highest domain it can, so the
+ * host's own domain or a parent of it. Expire each on the host and every parent of two labels or more.
+ */
+function expireGaCookies(win: Window): void {
+  const names = win.document.cookie
+    .split(';')
+    .map(part => part.trim().split('=')[0])
+    .filter(name => /^_ga(_|$)/.test(name));
+  const labels = win.location.hostname.split('.');
+  const domains = labels.slice(0, -1).map((_, index) => `.${labels.slice(index).join('.')}`);
+  for (const name of names) {
+    win.document.cookie = `${name}=; Max-Age=0; Path=/`;
+    for (const domain of domains) win.document.cookie = `${name}=; Max-Age=0; Path=/; Domain=${domain}`;
+  }
 }

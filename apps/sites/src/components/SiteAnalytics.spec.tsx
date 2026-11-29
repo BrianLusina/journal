@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createAnalytics } from '@brianlusina/analytics';
 import { SiteAnalytics } from './SiteAnalytics';
 
-const analytics = { grant: vi.fn(), pageview: vi.fn(), event: vi.fn() };
+const analytics = { grant: vi.fn(), pageview: vi.fn(), event: vi.fn(), revoke: vi.fn() };
 vi.mock('@brianlusina/analytics', () => ({ createAnalytics: vi.fn(() => analytics) }));
 
 let cookie = '';
@@ -44,5 +44,14 @@ describe('SiteAnalytics', () => {
     expect(screen.queryByRole('region', { name: 'Cookie consent' })).not.toBeInTheDocument();
     expect(analytics.grant).toHaveBeenCalledTimes(1);
     expect(analytics.pageview).toHaveBeenCalledWith('/projects');
+  });
+
+  it('withdraws consent when the reader declines', () => {
+    render(<SiteAnalytics {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expect(analytics.revoke).toHaveBeenCalledTimes(1);
+    expect(analytics.grant).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { ConsentBanner } from './ConsentBanner';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ConsentBanner, openConsentSettings } from './ConsentBanner';
 
 describe('ConsentBanner', () => {
   let cookie: string;
@@ -71,5 +71,27 @@ describe('ConsentBanner', () => {
 
     expect(onGrant).not.toHaveBeenCalled();
     expect(screen.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/legal/privacy');
+  });
+
+  it('tells the page when the reader declines, so it can withdraw anything already granted', () => {
+    const onDecline = vi.fn();
+    render(<ConsentBanner onGrant={vi.fn()} onDecline={onDecline} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expect(onDecline).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when the reader opens the cookie settings, so an accept can be withdrawn', () => {
+    cookie = 'consent=granted';
+    const onDecline = vi.fn();
+    render(<ConsentBanner onGrant={vi.fn()} onDecline={onDecline} />);
+    expect(screen.queryByRole('region', { name: 'Cookie consent' })).not.toBeInTheDocument();
+
+    act(() => openConsentSettings());
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expect(written.at(-1)).toMatch(/^consent=denied;/);
+    expect(onDecline).toHaveBeenCalledTimes(1);
   });
 });

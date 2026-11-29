@@ -14,5 +14,5 @@ export const SiteAnalytics: FC<Props> = ({ site, isProduction, measurementId }) 
     analytics.grant();
     analytics.pageview(window.location.pathname);
   };
-  return <ConsentBanner onGrant={grant} />;
+  return <ConsentBanner onGrant={grant} onDecline={analytics.revoke} />;
 };
