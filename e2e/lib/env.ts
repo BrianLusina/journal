@@ -48,3 +48,12 @@ export function expectedAnalytics(env: NodeJS.ProcessEnv): boolean | undefined {
   if (value === 'off') return false;
   throw new Error(`E2E_EXPECT_ANALYTICS must be "on" or "off", not "${env.E2E_EXPECT_ANALYTICS}"`);
 }
+
+/** Whether `url` is a Vercel Web Analytics request (its script or a page view), which tests block. */
+export function isVercelInsights(url: string): boolean {
+  try {
+    return new URL(url).pathname.startsWith('/_vercel/insights/');
+  } catch {
+    return false;
+  }
+}

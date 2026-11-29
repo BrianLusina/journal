@@ -283,5 +283,5 @@
 
 1. Turn on Vercel Web Analytics for the `yggdrasil` project (Project → Analytics → Enable).
 2. On `yggdrasil`, set `PUBLIC_GA_MEASUREMENT_ID` to the blog's measurement ID, for Preview and Production.
-3. Optionally, create an Edge Config store, connect it to `yggdrasil` (which sets `EDGE_CONFIG`), and add `{ "analytics": true }` once you want GA4 on. Without it, `SITES_FEATURES=analytics=on` does the same through env. Either way, not in production until P8 ships `/privacy`, which the consent banner links to.
+3. Optionally, create an Edge Config store, connect it to `yggdrasil` (which sets `EDGE_CONFIG`), and add `{ "analytics": true }` once you want GA4 on. Without it, `SITES_FEATURES=analytics=on` does the same through env. Either way, not in production until P8 ships `/privacy`, which the consent banner links to, and the "Cookie settings" link (`openConsentSettings()`).
 4. In GA4, check the property's data retention and that Google Signals stays off: cross-site journeys need only the first-party cookie.
