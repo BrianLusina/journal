@@ -3,7 +3,10 @@ import { createSiteMiddleware } from './middleware';
 
 const registry = loadRegistry({});
 
-const call = async (url: string, { cookie = '', vercelEnv = 'production' }: { cookie?: string; vercelEnv?: string } = {}) => {
+const call = async (
+  url: string,
+  { cookie = '', vercelEnv = 'production', degraded = false }: { cookie?: string; vercelEnv?: string; degraded?: boolean } = {},
+) => {
   const request = new Request(url, { headers: cookie ? { cookie } : {} });
   const rewrites: string[] = [];
   const cookiesSet: [string, string, Record<string, unknown>][] = [];
@@ -14,6 +17,8 @@ const call = async (url: string, { cookie = '', vercelEnv = 'production' }: { co
     cookies: { set: (name: string, value: string, options: Record<string, unknown>) => cookiesSet.push([name, value, options]) },
     rewrite: async (path: string) => {
       rewrites.push(path);
+      // Site.astro marks the page while it renders, before the response comes back.
+      if (degraded) context.locals.flagsDegraded = true;
       return new Response(`page ${path}`, { status: 200, headers: { 'Content-Type': 'text/html' } });
     },
   };
@@ -57,6 +62,12 @@ describe('the sites middleware', () => {
     expect(locals.site).toEqual({ id: 'folio', env: 'production', via: 'host' });
     expect(response.headers.get('Cache-Control')).toBe('s-maxage=300, stale-while-revalidate=86400');
     expect(response.headers.get('X-Robots-Tag')).toBeNull();
+  });
+
+  it('keeps a production page out of the edge cache when its flags were read without a provider', async () => {
+    const { response } = await call('https://brianlusina.com/', { degraded: true });
+
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
   it('serves the override, remembers it in a cookie, and keeps the answer out of every cache', async () => {

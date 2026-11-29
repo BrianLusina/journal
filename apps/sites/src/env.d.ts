@@ -10,5 +10,7 @@ declare namespace App {
     };
     /** Set by the middleware before it rewrites, so it lets the rewritten request through. */
     rewritten?: boolean;
+    /** Set by Site.astro when a flag provider was skipped, so the page isn't edge-cached. */
+    flagsDegraded?: boolean;
   }
 }

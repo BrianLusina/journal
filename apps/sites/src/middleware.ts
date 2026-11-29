@@ -55,8 +55,11 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
         const response = await rewrite(`/${site}${url.pathname}${url.search}`);
         // Outside production the cookie can change any page, so only production pages are cached.
         const cookieDependent = via === 'override' || env !== 'production';
+        // Site.astro sets flagsDegraded in its frontmatter, which has run by the time the rewritten
+        // response comes back. A page built with fallback flags isn't cached.
+        const cacheable = !cookieDependent && !context.locals.flagsDegraded;
         return withHeaders(response, {
-          'Cache-Control': cookieDependent ? NO_STORE : EDGE_CACHE,
+          'Cache-Control': cacheable ? EDGE_CACHE : NO_STORE,
           ...(cookieDependent ? { Vary: 'Cookie' } : {}),
           ...(env === 'production' ? {} : { 'X-Robots-Tag': 'noindex' }),
         });
