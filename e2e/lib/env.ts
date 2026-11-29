@@ -35,3 +35,16 @@ export function bypassHeadersFor(
   // same-origin request carries this header anyway.
   return { 'x-vercel-protection-bypass': secret };
 }
+
+/**
+ * Whether the deployment under test should show the analytics consent banner: `E2E_EXPECT_ANALYTICS`
+ * is `on` or `off`, or unset when it isn't known (the flag can come from Edge Config, which the
+ * tests can't read). Any other value throws, so a typo fails the run rather than skipping the check.
+ */
+export function expectedAnalytics(env: NodeJS.ProcessEnv): boolean | undefined {
+  const value = env.E2E_EXPECT_ANALYTICS?.trim().toLowerCase();
+  if (!value) return undefined;
+  if (value === 'on') return true;
+  if (value === 'off') return false;
+  throw new Error(`E2E_EXPECT_ANALYTICS must be "on" or "off", not "${env.E2E_EXPECT_ANALYTICS}"`);
+}
