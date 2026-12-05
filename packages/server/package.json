@@ -1,0 +1,23 @@
+{
+  "name": "@brianlusina/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Server-side form handling shared by the blog and the sites: validation, Turnstile, a per-IP rate limit and Resend delivery. schemas.ts is browser-safe.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.16.5",
+    "@vitest/coverage-v8": "^3.2.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
