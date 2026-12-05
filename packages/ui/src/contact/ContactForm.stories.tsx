@@ -9,7 +9,7 @@ const Answering = ({ status, body, children }: { status: number; body: object; c
   useLayoutEffect(() => {
     const original = window.fetch;
     window.fetch = (input, init) =>
-      String(input) === ACTION
+      String(input) === ACTION && init?.method === 'POST'
         ? Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
         : original(input, init);
     return () => {
