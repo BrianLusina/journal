@@ -17,6 +17,15 @@ export type ContactFormProps = {
 
 const FAILED = 'Your message could not be sent. Please try again later.';
 const TOO_MANY = 'Too many messages. Please try again in a few minutes.';
+const CHECK_FAILED = 'The spam check could not load. Please allow challenges.cloudflare.com, or try again later.';
+const FIELDS: (keyof ContactFields)[] = ['name', 'email', 'subject', 'message'];
+
+/** Focuses the first field, in form order, that has an error, so its message is read out. */
+function focusFirstError(form: HTMLFormElement, errors: FieldErrors) {
+  const first = FIELDS.find(name => errors[name]);
+  const field = first && form.elements.namedItem(first);
+  if (field instanceof HTMLElement) field.focus();
+}
 
 const inputClassName =
   'w-full rounded-lg border border-input bg-background px-4 py-3 focus:outline-none focus:ring-2 focus:ring-ring aria-[invalid=true]:border-destructive';
@@ -42,6 +51,11 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
   const [token, setToken] = useState<string | undefined>();
   // A Turnstile token works once, so each attempt remounts the widget for a new one.
   const [attempt, setAttempt] = useState(0);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const retryCheck = () => {
+    setCheckFailed(false);
+    setAttempt(n => n + 1);
+  };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,7 +72,10 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
     setStatus(null);
     const invalid = validate?.(values) ?? {};
     setErrors(invalid);
-    if (Object.keys(invalid).length > 0) return;
+    if (Object.keys(invalid).length > 0) {
+      focusFirstError(form, invalid);
+      return;
+    }
 
     setSending(true);
     let outcome: ContactOutcome = 'failure';
@@ -75,7 +92,10 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
       } else {
         const body = (await response.json().catch(() => ({}))) as { fieldErrors?: unknown };
         const serverErrors = response.status === 400 ? firstErrors(body.fieldErrors) : undefined;
-        if (serverErrors) setErrors(serverErrors);
+        if (serverErrors) {
+          setErrors(serverErrors);
+          focusFirstError(form, serverErrors);
+        }
         else setStatus(response.status === 429 ? 'limited' : 'failed');
       }
     } catch {
@@ -137,7 +157,17 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
-      {turnstileSiteKey && <Turnstile key={attempt} siteKey={turnstileSiteKey} onToken={setToken} />}
+      {turnstileSiteKey && (
+        <Turnstile key={attempt} siteKey={turnstileSiteKey} onToken={setToken} onError={() => setCheckFailed(true)} />
+      )}
+      {checkFailed && (
+        <div role="alert" className="space-y-2 text-sm font-medium text-destructive">
+          <p>{CHECK_FAILED}</p>
+          <button type="button" onClick={retryCheck} className="underline underline-offset-4 hover:no-underline">
+            Try the spam check again
+          </button>
+        </div>
+      )}
       <button
         type="submit"
         disabled={sending || (Boolean(turnstileSiteKey) && !token)}

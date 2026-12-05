@@ -3,10 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { ContactForm, type ContactFields } from './ContactForm';
 
+let turnstileFails = false;
 vi.mock('./Turnstile', () => ({
-  // Gives its token as soon as it mounts, like a widget that passes the reader without a challenge.
-  Turnstile: ({ onToken }: { onToken: (token: string | undefined) => void }) => {
-    queueMicrotask(() => onToken('token-1'));
+  // Gives its token as soon as it mounts, like a widget that passes the reader without a challenge,
+  // or reports an error, like a script a blocker stopped.
+  Turnstile: ({ onToken, onError }: { onToken: (token: string | undefined) => void; onError?: () => void }) => {
+    queueMicrotask(() => (turnstileFails ? onError?.() : onToken('token-1')));
     return <div data-testid="turnstile" />;
   },
 }));
@@ -27,6 +29,7 @@ const fill = async (values: Partial<ContactFields> = {}) => {
 const submit = () => screen.getByRole('button', { name: 'Send message' });
 
 beforeEach(() => {
+  turnstileFails = false;
   global.fetch = vi.fn(() => answer(200, { ok: true })) as unknown as typeof fetch;
 });
 
@@ -173,5 +176,47 @@ describe('ContactForm', () => {
     await fill();
     fireEvent.submit(screen.getByLabelText('Name').closest('form') as HTMLFormElement);
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+  });
+
+  it('says so when the Turnstile check cannot load, and lets the reader try it again', async () => {
+    turnstileFails = true;
+    render(<ContactForm action="/api/contact" turnstileSiteKey="site-key" />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'The spam check could not load. Please allow challenges.cloudflare.com, or try again later.',
+      ),
+    );
+    expect(submit()).toBeDisabled();
+    const widget = screen.getByTestId('turnstile');
+
+    turnstileFails = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try the spam check again' }));
+
+    await waitFor(() => expect(submit()).toBeEnabled());
+    expect(screen.getByTestId('turnstile')).not.toBe(widget);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it("moves focus to the first field validate rejects", async () => {
+    const validate = vi.fn(() => ({ message: 'Please enter a message.', email: 'Please enter a valid email address.' }));
+    render(<ContactForm action="/api/contact" validate={validate} />);
+    const user = await fill();
+
+    await user.click(submit());
+
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+  });
+
+  it("moves focus to the first field the server rejects", async () => {
+    global.fetch = vi.fn(() =>
+      answer(400, { error: 'Invalid request', fieldErrors: { message: ['Too long.'], name: ['Please enter your name.'] } }),
+    ) as unknown as typeof fetch;
+    render(<ContactForm action="/api/contact" />);
+    const user = await fill();
+
+    await user.click(submit());
+
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
   });
 });

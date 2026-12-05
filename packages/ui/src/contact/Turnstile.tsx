@@ -48,15 +48,24 @@ function loadTurnstile(): Promise<void> {
 /**
  * Cloudflare Turnstile, rendered explicitly. `onToken` gets each new token, and undefined when the
  * token expires or the check fails, so the form can't be sent with a token the server will refuse.
+ * `onError` is called when the script can't load (a blocker, an outage) or the widget fails, so the
+ * form can say why it can't be sent.
  */
-export const Turnstile: FC<{ siteKey: string; onToken: (token: string | undefined) => void }> = ({
-  siteKey,
-  onToken,
-}) => {
+export const Turnstile: FC<{
+  siteKey: string;
+  onToken: (token: string | undefined) => void;
+  onError?: () => void;
+}> = ({ siteKey, onToken, onError }) => {
   const container = useRef<HTMLDivElement>(null);
   // The latest callback, so a parent re-rendering with a new function doesn't re-render the widget.
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  const fail = () => {
+    onTokenRef.current(undefined);
+    onErrorRef.current?.();
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -68,10 +77,12 @@ export const Turnstile: FC<{ siteKey: string; onToken: (token: string | undefine
           sitekey: siteKey,
           callback: token => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(undefined),
-          'error-callback': () => onTokenRef.current(undefined),
+          'error-callback': fail,
         });
       })
-      .catch(() => onTokenRef.current(undefined));
+      .catch(() => {
+        if (!cancelled) fail();
+      });
     return () => {
       cancelled = true;
       if (widgetId !== undefined) window.turnstile?.remove(widgetId);

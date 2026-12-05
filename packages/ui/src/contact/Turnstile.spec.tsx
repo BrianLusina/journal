@@ -60,6 +60,19 @@ describe('Turnstile', () => {
     expect(onToken.mock.calls).toEqual([['token-1'], [undefined], [undefined]]);
   });
 
+  it('reports a widget error, but not an expiry', async () => {
+    const turnstile = fakeTurnstile();
+    const onError = vi.fn();
+    render(<Turnstile siteKey="key-1" onToken={() => undefined} onError={onError} />);
+    await loadScript(turnstile);
+    const options = turnstile.render.mock.calls[0][1];
+
+    act(() => options['expired-callback']());
+    expect(onError).not.toHaveBeenCalled();
+    act(() => options['error-callback']());
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
   it('removes the widget on unmount', async () => {
     const turnstile = fakeTurnstile();
     const { unmount } = render(<Turnstile siteKey="key-1" onToken={() => undefined} />);
@@ -88,13 +101,15 @@ describe('Turnstile', () => {
     expect(turnstile.render).not.toHaveBeenCalled();
   });
 
-  it('gives no token if the script fails to load, and tries again on the next mount', async () => {
+  it('gives no token and reports an error if the script fails to load, and tries again on the next mount', async () => {
     const onToken = vi.fn();
-    const { unmount } = render(<Turnstile siteKey="key-1" onToken={onToken} />);
+    const onError = vi.fn();
+    const { unmount } = render(<Turnstile siteKey="key-1" onToken={onToken} onError={onError} />);
     await act(async () => {
       scripts()[0].dispatchEvent(new Event('error'));
     });
     expect(onToken).toHaveBeenCalledWith(undefined);
+    expect(onError).toHaveBeenCalledTimes(1);
     expect(scripts()).toHaveLength(0);
 
     unmount();
