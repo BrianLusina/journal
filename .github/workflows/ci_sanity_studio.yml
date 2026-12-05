@@ -60,16 +60,16 @@ jobs:
       group: sanity-studio-deploy-${{ github.ref_name }}
       cancel-in-progress: false
     # GitHub fills anything an Environment lacks from the repository's own variables and secrets, which
-    # could point at the other branch's Studio. So the deploy reads STUDIO_DEPLOY_* names, which exist
+    # could point at the other branch's Studio. So the deploy reads SANITY_STUDIO_* names, which exist
     # only in the Environments (never set them at repository level), and the dataset must be named after
     # the branch.
     env:
       SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID }}
       SANITY_STUDIO_DATASET: ${{ vars.SANITY_STUDIO_DATASET }}
       SANITY_STUDIO_TITLE: ${{ vars.SANITY_STUDIO_TITLE }}
-      SANITY_STUDIO_APP_ID: ${{ secrets.STUDIO_DEPLOY_APP_ID }}
-      SANITY_STUDIO_HOSTNAME: ${{ secrets.STUDIO_DEPLOY_HOSTNAME }}
-      SANITY_AUTH_TOKEN: ${{ secrets.STUDIO_DEPLOY_TOKEN }}
+      SANITY_STUDIO_APP_ID: ${{ secrets.SANITY_STUDIO_APP_ID }}
+      SANITY_STUDIO_HOSTNAME: ${{ secrets.SANITY_STUDIO_HOSTNAME }}
+      SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
 
     steps:
     - name: Check the Environment targets this branch's Studio and dataset
@@ -81,7 +81,7 @@ jobs:
           exit 1
         fi
         if [ -z "$SANITY_STUDIO_APP_ID" ] || [ -z "$SANITY_STUDIO_HOSTNAME" ] || [ -z "$SANITY_AUTH_TOKEN" ]; then
-          echo "::error::The '$BRANCH' Environment needs the secrets STUDIO_DEPLOY_APP_ID, STUDIO_DEPLOY_HOSTNAME and STUDIO_DEPLOY_TOKEN."
+          echo "::error::The '$BRANCH' Environment needs the secrets SANITY_STUDIO_APP_ID, SANITY_STUDIO_HOSTNAME and SANITY_AUTH_TOKEN."
           exit 1
         fi
 
