@@ -45,7 +45,8 @@ test.describe('@smoke contact', () => {
     await expect(page.getByRole('status')).toHaveText('Thanks, your message is on its way.');
     await expect(page.getByLabel('Name')).toHaveValue('');
     expect(posts).toHaveLength(1);
-    expect(posts[0]).toMatchObject({ name: 'Ada', email: 'ada@example.com', website: '' });
+    // The token shows the page rendered the widget, which needs PUBLIC_TURNSTILE_SITE_KEY at build time.
+    expect(posts[0]).toMatchObject({ name: 'Ada', email: 'ada@example.com', website: '', turnstileToken: 'e2e-token' });
   });
 
   test.describe('a 400', () => {

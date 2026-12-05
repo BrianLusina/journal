@@ -278,7 +278,7 @@ Each `VITE_*` value is read with `readEnv` (`src/config/runtimeEnv.ts`), which r
 | `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | **Server only**, read by both contact handlers (set them on `yggdrasil` too). The address contact messages go to, and the sender they come from. The sender must be on a domain verified in Resend, and may include a name: `Journal <forms@example.com>`. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | **Server only**, on both Vercel projects. The forms' shared rate limit; without them each instance counts in memory. |
 | `TURNSTILE_SECRET_KEY` | **Server only**, `apps/sites`. Cloudflare Turnstile's secret; the sites' contact form answers 503 without it. |
-| `PUBLIC_TURNSTILE_SITE_KEY` | `apps/sites`: Turnstile's public site key, which the contact form renders the widget with. |
+| `PUBLIC_TURNSTILE_SITE_KEY` | `apps/sites`: Turnstile's public site key, which the contact form renders the widget with. Set on Preview and Staging, since the contact E2E test checks that the form sends a token. To run that test locally, start dev with Cloudflare's always-pass test key, `1x00000000000000000000AA`. |
 | `RESEND_AUDIENCE_ID` | **Server only**, read by `api/subscribe`. The ID of the Resend audience (now called a segment) that newsletter subscribers join. |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Build only, set in the Vercel project: `@sentry/vite-plugin` creates the Sentry release and uploads the source maps of the bundle Vercel deploys. Without them the plugin skips the upload. |
 
