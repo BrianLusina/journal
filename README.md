@@ -25,7 +25,7 @@ This project uses **[bun](https://bun.sh) only** (version pinned in `packageMana
 
 ### Repository layout
 
-The repository is a [bun workspace](https://bun.sh/docs/install/workspaces). The blog lives in `apps/blog/`; the root holds the repo-wide tooling (ESLint, husky, lint-staged, commitlint, Danger, Playwright and `e2e/`). Run every command from the root: the root scripts forward to the app (`bun run --filter blog <script>`). Add the app's dependencies to `apps/blog/package.json` with `bun add --cwd apps/blog <package>`; only repo-wide tooling goes in the root `package.json`. There is one `bun.lock`, at the root.
+The repository is a [bun workspace](https://bun.sh/docs/install/workspaces). The blog lives in `apps/blog/`. Code shared between sites lives in `packages/`: `packages/cms` (`@brianlusina/cms`) reads posts from Contentful and Notion and maps them onto one model (see [The CMS seam](./docs/ARCHITECTURE.md#the-cms-seam)), and `packages/ui` (`@brianlusina/ui`) holds the design system: tokens, the Tailwind preset, shared components and the cross-site theme (see [Design system](./docs/ARCHITECTURE.md#design-system)). The root holds the repo-wide tooling (ESLint, husky, lint-staged, commitlint, Danger, Playwright and `e2e/`). Run every command from the root: the root scripts forward to the app (`bun run --filter blog <script>`). Add the app's dependencies to `apps/blog/package.json` with `bun add --cwd apps/blog <package>`; only repo-wide tooling goes in the root `package.json`. There is one `bun.lock`, at the root.
 
 ### Installing
 
@@ -46,6 +46,26 @@ vercel dev       # the api/ functions on http://localhost:3000, needed for Conte
 ```
 
 `bun dev` does not run the `api/` functions itself. It forwards `/api/*` to `vercel dev` on port 3000 (override with `API_PROXY_TARGET`), so run both and open http://localhost:8080 (see BrianLusina/journal#802).
+
+The other sites (`brianlusina.com` and `folio.brianlusina.com`) are one Astro app in `apps/sites`:
+
+```bash
+bun run dev:sites   # http://localhost:4321 (home) and http://folio.localhost:4321 (folio)
+```
+
+### Sanity Studio
+
+Sanity posts are written in Studio, in `studio/`. It is outside the bun workspace (it needs React 19), so install it there:
+
+```bash
+cd studio && bun install
+```
+
+```bash
+SANITY_STUDIO_PROJECT_ID=<project id> make sanity.run.studio.dev   # http://localhost:3333, staging dataset
+```
+
+After changing `studio/schemaTypes/`, run `bun run schema:extract` in `studio/` and commit `schema.json`; see `studio/README.md`.
 
 ## Running tests
 

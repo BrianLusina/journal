@@ -1,0 +1,29 @@
+---
+// The privacy page every site serves. Its text is Markdown in packages/ui, so every site, and the
+// blog once it adopts the shared pieces, says the same thing.
+import { Content, frontmatter } from '@brianlusina/ui/content/privacy.md';
+import Site from '../layouts/Site.astro';
+import type { SiteId } from '../sites/registry';
+
+interface Props {
+  site: SiteId;
+}
+
+const { site } = Astro.props;
+const updated = new Date(frontmatter.updated);
+---
+
+<Site site={site} title={frontmatter.title} description="What these sites collect, why, and how to change your mind.">
+  <main class="mx-auto max-w-3xl px-4 py-16">
+    <h1 class="font-serif text-4xl font-bold">{frontmatter.title}</h1>
+    <p class="mt-2 text-sm text-muted-foreground">
+      Last updated <time datetime={updated.toISOString().slice(0, 10)}>{updated.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
+    </p>
+    <!-- Tailwind's preflight resets Markdown's elements, so the page styles them here. -->
+    <div
+      class="mt-8 leading-relaxed [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-sm [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-bold [&_p]:mt-4 [&_table]:mt-4 [&_table]:w-full [&_table]:text-left [&_table]:text-sm [&_td]:border-t [&_td]:border-border [&_td]:py-2 [&_td]:pr-4 [&_th]:py-2 [&_th]:pr-4 [&_th]:font-semibold"
+    >
+      <Content />
+    </div>
+  </main>
+</Site>

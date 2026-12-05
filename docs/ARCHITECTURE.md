@@ -4,39 +4,41 @@ This document describes how the journal site is put together: where content come
 
 ## Overview
 
-The site is a client-rendered React 18 single-page app built with Vite. Posts can come from more than one content management system (CMS): today **Contentful** and **Notion**, both read through serverless functions in `api/` so their tokens stay on the server. Contentful content that is not a post (authors, About, Social) is still queried from the browser.
+The site is a client-rendered React 18 single-page app built with Vite. Posts can come from more than one content management system (CMS): today **Contentful** and **Notion**, both read on the server by `@brianlusina/cms` (`packages/cms`) and served through functions in `api/`, so their tokens stay on the server and the browser only ever receives `UnifiedPost`s. `apps/sites` will read the same sources with the same package, without the HTTP hop. Contentful content that is not a post (authors, About, Social) is still queried from the browser.
 
 ```text
-                   Browser (React SPA)                              Server (Vercel Functions)
-┌──────────────────────────────────────────────────────────┐     ┌──────────────────────────────┐
-│ pages/ & features/                                       │     │ api/contentful/posts.ts      │
-│   │ usePosts / usePost (hooks/cms)                       │     │ api/contentful/posts/[slug].ts│
-│   ▼                                                      │     │   │ fetch                    │
-│ services/cms/aggregator ── merge, sort, page, find       │     │   ▼                          │
-│   │ over cmsAdapters (services/cms/adapters)             │     │ Contentful GraphQL + REST    │
-│   ├── ContentfulAdapter ── fetch('/api/contentful/…') ───────────▶                             │
-│   │                                                      │     │                              │
-│   │                                                      │     │ api/notion/posts.ts          │
-│   │                                                      │     │ api/notion/posts/[slug].ts   │
-│   └── NotionAdapter ───── fetch('/api/notion/…') ──────────────▶   │ @notionhq/client         │
-│                                                          │     │   │ notion-to-md (body)      │
-│                                                          │     │   ▼                          │
-│                                                          │     │ Notion API                   │
-└──────────────────────────────────────────────────────────┘     └──────────────────────────────┘
+             Browser (React SPA)                          Server (Vercel Functions, Docker server)
+┌───────────────────────────────────────────────┐     ┌────────────────────────────────────────────┐
+│ pages/ & features/                            │     │ api/contentful/*  api/notion/*              │
+│   │ usePosts / usePost (hooks/cms)            │     │   HTTP only: method, params, caching       │
+│   ▼                                           │     │   │                                        │
+│ createMergedFeed / findPostBySlug             │     │   ▼  @brianlusina/cms/server               │
+│   (@brianlusina/cms) over cmsAdapters         │     │ contentfulSource ── Contentful GraphQL+REST│
+│   ├── createApiAdapter('contentful') ── fetch('/api/contentful/…') ─▶  map → UnifiedPost        │
+│   └── createApiAdapter('notion') ───── fetch('/api/notion/…') ─────▶ notionSource ── Notion API │
+│         (UnifiedPost JSON, no mapping)        │     │   map → UnifiedPost, notion-to-md (body)   │
+└───────────────────────────────────────────────┘     └────────────────────────────────────────────┘
 ```
 
 Authors, About and Social content bypasses `api/`: `hooks/api/*` and the features that render it query the Contentful GraphQL API directly from the browser with Apollo.
 
 ## Source layout
 
-The repository is a bun workspace (`workspaces: ["apps/*"]` in the root `package.json`):
+The repository is a bun workspace (`workspaces: ["apps/*", "packages/*"]` in the root `package.json`):
 
 | Path | Responsibility |
 |---|---|
 | `/` (root) | Repo-wide tooling and its config: ESLint, husky, lint-staged, commitlint, Danger, Playwright and `e2e/`, the Dockerfile and `.make/`, CI. Its scripts forward to the app (`bun run --filter blog <script>`), so every command runs from here. One `bun.lock` for the workspace. |
+| `packages/cms/` | `@brianlusina/cms`: the post models, the CMS sources and the merged feed (see [The CMS seam](#the-cms-seam)). |
+| `packages/flags/` | `@brianlusina/flags`: typed feature flags, resolved remote → env → default (see [its README](../packages/flags/README.md)). |
+| `packages/server/` | `@brianlusina/server`: the form handler the blog and the sites share, with validation, Turnstile, a per-IP rate limit and Resend delivery (see [Forms](#forms) and [its README](../packages/server/README.md)). |
+| `packages/analytics/` | `@brianlusina/analytics`: GA4 for the sites, production-only and consent-gated, and the search-term sanitisers (see [Analytics and consent](#analytics-and-consent)). |
+| `packages/ui/` | `@brianlusina/ui`: the design system, with its tokens, Tailwind preset, shared components and the cross-site theme (see [Design system](#design-system)). |
+| `apps/sites/` | `brianlusina.com` and `folio.brianlusina.com`: one Astro server app that serves each site by hostname (see [apps/sites](#appssites)). The `yggdrasil` Vercel project's Root Directory. |
+| `studio/` | Sanity Studio, where Sanity posts are written. **Outside the bun workspace**, with its own `bun.lock`: Studio needs React 19, and the blog is on React 18. Its schema (`schemaTypes/`) is extracted to `schema.json`, which `packages/cms` reads (see [Sanity schema](#sanity-schema)). |
 | `apps/blog/` | The blog: the app, its `api/` functions, the Docker server and the app's config (Vite, Vitest, TypeScript, Tailwind, Storybook, stylelint, `vercel.json`, `.env.sample`). The Vercel project's Root Directory. |
 
-Unless a path starts at the repository root (`e2e/`, `.github/`, `Dockerfile`), the paths in this document are relative to `apps/blog/`.
+Unless a path starts at the repository root (`e2e/`, `.github/`, `Dockerfile`) or is in [apps/sites](#appssites), the paths in this document are relative to `apps/blog/`.
 
 | Path | Responsibility |
 |---|---|
@@ -48,17 +50,17 @@ Unless a path starts at the repository root (`e2e/`, `.github/`, `Dockerfile`), 
 | `src/components/` | Presentational components. `components/ui/<folder>` holds custom design-system pieces. Top-level `components/ui/*.tsx` is where shadcn/ui primitives go (`bunx shadcn add <name>`); add one only when the app imports it, which `scripts/ui-primitives-policy.spec.ts` enforces. |
 | `src/hooks/cms/` | `usePosts` and `usePost`: React state around the CMS aggregator. |
 | `src/hooks/api/` | Thin Apollo hooks for Contentful content that is not a post (authors, About, Social). |
-| `src/services/cms/` | The multi-CMS seam: `CMSAdapter` interface, adapters, adapter registry, aggregator. |
+| `src/services/cms/` | The browser side of the CMS seam: `createApiAdapter` (one thin fetcher per source's `api/` routes) and the adapter registry. The models, the `CMSAdapter` interface and the aggregator come from `@brianlusina/cms` (see [The CMS seam](#the-cms-seam)). |
 | `src/services/search/` | Site search: the search index, MiniSearch ranking and the search analytics rules (see [Search](#search)). |
 | `src/services/monitoring/`, `src/services/analytics/` | Sentry and Firebase Analytics wrappers. Both are no-ops outside production. |
-| `src/integrations/contentful/` | The Contentful Apollo client instance, plus the queries and fragments for authors, About and Social content. Post queries live in `api/contentful/_shared.ts`. |
+| `src/integrations/contentful/` | The Contentful Apollo client instance, plus the queries and fragments for authors, About and Social content. Post queries live in `packages/cms/src/contentful/client.ts`. |
 | `src/clients/graphql/` | Apollo client factory and links (auth, retry, error reporting, HTTP). |
 | `src/config/` | Typed access to the `VITE_*` configuration through `readEnv` (see [Configuration](#configuration)). |
 | `src/types/` | Ambient types: the unified post model (`cms.d.ts`) and Contentful GraphQL shapes (`gql/`). |
-| `api/contentful/`, `api/notion/` | Vercel Functions that hold the CMS credentials. `api/_routes.ts` has what both share: the method check, `limit` and query-parameter parsing, and the cache header. They compile with `api/tsconfig.json` (CommonJS, Node resolution), not the root Vite config: Node loads them as CommonJS because `package.json` has no `"type": "module"`. |
+| `api/contentful/`, `api/notion/` | Vercel Functions that hold the CMS credentials. They only do HTTP (method, parameters, status codes, caching) and call the sources in `@brianlusina/cms/server`, which do the querying and mapping. `api/_routes.ts` has what both share: the method check, `limit` and query-parameter parsing, and the cache header. They compile with `api/tsconfig.json` (CommonJS, Node resolution), not the root Vite config: Node loads them as CommonJS because `package.json` has no `"type": "module"`. |
 | `server/` | The Docker image's Bun server. It serves `dist/`, runs the `api/` functions through a Vercel adapter and sets the runtime configuration in `index.html`. Vercel doesn't use it. |
-| `api/contact.ts`, `api/subscribe.ts`, `api/_forms/` | Vercel Functions behind the contact form and the newsletter signup (see [Forms](#forms)). `shared/forms.ts` holds the zod schemas that the forms in `src/` import too. |
-| `shared/` | The contract between `api/` and `src/`: the Notion property names and listing filters (`notion.ts`) and the form schemas (`forms.ts`). Import it as `@shared/*` from `src/` and relatively from `api/`. Keep it free of Node and DOM APIs, and never put source that the browser imports under `api/`: the dev server proxies `/api/*` to `vercel dev`. |
+| `api/contact.ts`, `api/subscribe.ts`, `api/_forms/` | Vercel Functions behind the contact form and the newsletter signup, mounting the handlers from `packages/server` (see [Forms](#forms)); `api/_forms/handlers.spec.ts` tests them as the blog serves them. `shared/forms.ts` re-exports the zod schemas that the forms in `src/` import too. |
+| `shared/` | The contract between `api/` and `src/`: the form schemas (`forms.ts`). The Notion property names and listing filters moved to `packages/cms/src/notion/properties.ts`. Import it as `@shared/*` from `src/` and relatively from `api/`. Keep it free of Node and DOM APIs, and never put source that the browser imports under `api/`: the dev server proxies `/api/*` to `vercel dev`. |
 
 ### Path aliases
 
@@ -69,11 +71,39 @@ Unless a path starts at the repository root (`e2e/`, `.github/`, `Dockerfile`), 
 
 Add new aliases there only. Before this was consolidated, three hand-copied lists drifted apart and broke most of the test suite.
 
+## Design system
+
+`packages/ui` (`@brianlusina/ui`) is the look every site shares. It holds:
+
+- **`styles.css`**: the design tokens (the `:root` and `.dark` HSL variables), base styles, utilities such as `card-hover`, `pill-nav` and `floating-button`, the keyframes, and the `tag-*` category colours.
+- **`tailwind-preset.ts`**: the tokens as a Tailwind 3 preset, with `darkMode: ['class']`, plus `uiContent`, the globs of the package's own files.
+- **`index.ts`**: the React components (`Button`, `ArticleCard`, `Tag`/`Tags`, `ThemeToggle`), `cn`, `getCategoryClass`, `LinkProvider` and the theme helpers.
+
+**Using it in an app:**
+1. Import `@brianlusina/ui/styles.css` once.
+2. Set `presets: [preset]` and `content: [...yourGlobs, ...uiContent]` in the app's Tailwind config. Tailwind only generates the classes it finds in `content`, so without `uiContent` the package's components render unstyled.
+
+The blog does both in `src/styles/css/index.css` and `tailwind.config.ts`. Its built CSS is byte-identical to what it was before the extraction.
+
+**Links.** Components link through `Link`. With no `LinkProvider`, that is a plain `<a href>`, which is what Astro pages want. An app with a client-side router passes its own link component. The blog's `ArticleCard` and `Tag` entry points (`src/components/ArticleCard`, `src/components/ui/tag`) bind React Router's link inside themselves, so they navigate client-side under any router, tests included. They also build the blog's own URLs from `id`/`slug` and from the tag name. `scripts/repo-policy.spec.ts` keeps `react-router` out of the package.
+
+**Theme across sites.** The sites store the reader's light/dark choice in a `theme` cookie with `Domain=.brianlusina.com`, so a choice made on one site carries to the others. On any other host (Vercel previews, localhost, Docker), the cookie stays on that host, because a browser drops a Domain the host doesn't match (`themeCookieDomain`). An app inlines `themeScript` in `<head>`. It applies the `dark` class before paint, from the cookie or else the system preference, so there is no flash of the wrong theme (#829). `ThemeToggle` flips the class and writes the cookie. **The blog doesn't use this yet.** It keeps `next-themes` and `localStorage.theme` (`src/providers/theme`) until it adopts the shared pieces after cutover, as a separately approved change.
+
+**Adding to it.** Put a component in `packages/ui` only when a second app needs it, with its spec and story next to it. App-only components stay in the app. shadcn/ui primitives arrive with the first page that imports them (`scripts/ui-primitives-policy.spec.ts`). The package's Storybook (`bun run --filter @brianlusina/ui storybook:dev`) builds Tailwind from the preset and `uiContent` alone, so it shows what any app will get.
+
 ## The CMS seam
+
+The seam lives in `packages/cms` (`@brianlusina/cms`), in three layers:
+
+1. **Source** (`packages/cms/src/<source>/`): `client.ts` (credentials and the CMS's API), `map.ts` (the CMS's shape → `UnifiedPost`) and `source.ts` (a `CMSAdapter` over both). Exported from `@brianlusina/cms/server`, server-only.
+2. **Route** (`apps/blog/api/<source>/`): HTTP only. It calls the source and answers its result as JSON.
+3. **Browser** (`apps/blog/src/services/cms/`): `createApiAdapter(source)`, a `CMSAdapter` that fetches the routes and returns their JSON as it is.
+
+`@brianlusina/cms` (the root entry, `packages/cms/index.ts`) is browser-safe: the models, `CMSAdapter` and the aggregator. An ESLint rule keeps CMS clients, credentials and Node imports out of it. `apps/sites` (Astro) will call the aggregator over the server sources directly.
 
 ### Unified model
 
-Every source maps its content onto `UnifiedPost` (`src/types/cms.d.ts`): `id`, `source`, `title`, `slug`, `publishDate`, `tags: string[]`, `authors: UnifiedAuthor[]`, and optional `subtitle`, `description`, `category`, `body` (Markdown), `heroImage`, `thumbnail`. UI code that renders posts should depend on this model only, never on a CMS's own types.
+Every source maps its content onto `UnifiedPost` (`packages/cms/src/types.ts`; the blog keeps the names global through aliases in `src/types/cms.d.ts`): `id`, `source`, `title`, `slug`, `publishDate`, `tags: string[]`, `authors: UnifiedAuthor[]`, and optional `subtitle`, `description`, `category`, `body` (Markdown), `heroImage`, `thumbnail`. UI code that renders posts should depend on this model only, never on a CMS's own types.
 
 `UnifiedAuthor` (`id`, `source`, `name`, `avatarUrl`, `shortBio`) carries everything `AuthorBadge` displays, so authors are never fetched again per badge. An author's `id` is only meaningful within its `source`; only Contentful authors link to the authors page. A Notion post has at most one author, named by its `Authors` text property (typed, or a mention of a workspace member), and no avatar. Notion gives a mentioned member's name only when the integration has the **Read user information** capability; without it, type the name instead of mentioning.
 
@@ -90,12 +120,18 @@ interface CMSAdapter {
 }
 ```
 
-- **`ContentfulAdapter`** calls `/api/contentful/posts` and `/api/contentful/posts/:slug`, and maps `BlogPostItem` to `UnifiedPost`. The functions query the Contentful GraphQL API with the delivery token, ordered by `publishDate_DESC`, and answer `{ results, nextCursor }` (the slug route answers `{ post }`). The cursor is the offset of the next post. Listings only include posts that have a `publishDate`, the key the feed merges on.
-- **`NotionAdapter`** calls `/api/notion/posts` and `/api/notion/posts/:slug`, and maps the page properties listed under [Notion schema](#notion-schema). The `[slug]` function converts the page body to Markdown with `notion-to-md`, so both sources produce Markdown for `ArticlePage`. Its cursor is Notion's own `next_cursor`, passed through `/api/notion/posts?cursor=…`; each request reads one Notion page (at most 100 posts), so there is no limit on how far the feed can go. A Notion page is **published** when its `Status` is `Published` **and** `Published` (the date) is set (the feed merges on publish date, so an undated post has no place in it). It is listed only when it is published and its `Slug` is not empty (a post without a slug could never be opened), and opened by slug only when it is published.
+`CMSPage` may also carry `partial: true`: the source answered without everything it should have (Contentful, when its tag list can't be read), so the route doesn't let the edge cache keep it.
+
+- **`contentfulSource`** queries the Contentful GraphQL API with the delivery token, ordered by `publishDate_DESC`, and maps each post onto `UnifiedPost`. `/api/contentful/posts` answers `{ results, nextCursor }` and the slug route answers `{ post }`. The cursor is the offset of the next post; the route answers 400, and the source rejects, for a cursor that isn't a non-negative integer. Listings only include posts that have a `publishDate`, the key the feed merges on.
+- **`notionSource`** queries the data source and maps the page properties listed under [Notion schema](#notion-schema). Its slug lookup converts the page body to Markdown with `notion-to-md`, so both sources produce Markdown for `ArticlePage`, and the slug route answers `{ post }` with the body in it. Its cursor is Notion's own `next_cursor`, passed through `/api/notion/posts?cursor=…`; each request reads one Notion page (at most 100 posts), so there is no limit on how far the feed can go. A Notion page is **published** when its `Status` is `Published` **and** `Published` (the date) is set (the feed merges on publish date, so an undated post has no place in it). It is listed only when it is published and its `Slug` is not empty (a post without a slug could never be opened), and opened by slug only when it is published.
+- **`sanitySource`** queries Sanity's HTTP API with GROQ (`packages/cms/src/sanity/`), with no client SDK. The datasets are private, so every read needs the Viewer token (`SANITY_API_TOKEN`); without it the source isn't configured. A Viewer token can also read drafts, so `querySanity` always sends `perspective=published`, and no caller can change it: that is what keeps drafts off the site. Values are sent as GROQ `$parameters`, never written into the query. A post is **listed** when it is a `blogPost` with a `slug` and a `publishDate`, the same rule for listings, the search index and slug lookup. The cursor is the offset of the next post, as for Contentful, and the route answers 400 for one that isn't. Tags are `tag` documents, so `?tag=` matches `$tag in tags[]->name`, and a tag whose reference is broken is left out. The body (Portable Text) becomes Markdown with `toMarkdown` (`packages/cms/src/sanity/markdown.ts`), written for exactly what the schema's body allows: headings, quotes, lists, decorators, links, code blocks (fenced with their language) and images (from the URL the query resolves); other block types are left out. It's hand-written because `@portabletext/markdown` is ES-only, and the blog's CommonJS functions can't load an ES-only package on every runtime: one that fails to load crashes every route that imports `@brianlusina/cms/server`. `packages/cms/dependencies.spec.ts` checks that every runtime dependency loads as CommonJS without `require(esm)`. Images are served from Sanity's CDN, whose URLs don't expire (but are public, even in a private dataset).
+- **`createApiAdapter(source)`** is the browser's adapter for either source. It builds the route URLs, answers `null` on a 404, and rejects with "Unable to fetch <Source> posts: <status>" (or post, or search index) on any other error.
+
+`e2e/blog/api.spec.ts` checks each posts route on the deployment: it answers 200 with a page whose first post is a `UnifiedPost`, not the CMS's own shape. It checks no post shape when a source answers an empty page, and skips a source the deployment hasn't configured (500 `{ error: '<Source> is not configured' }`); a crashed function still fails it. Neither the slug nor the search-index routes are checked on the deployment.
 
 #### Notion schema
 
-The routes and the adapter read the 📰 Journal CMS data source, whose properties mirror the Contentful blog post fields. Every property name lives in `shared/notion.ts`, shared by both routes and `NotionAdapter`. Notion matches names exactly, case included, and rejects a whole query (the routes then answer 502) when a filter or sort names a property it doesn't have or uses the wrong type. **A rename or type change in the database needs the same change in `shared/notion.ts`, `NotionAdapter` and this table.**
+`notionSource` reads the 📰 Journal CMS data source, whose properties mirror the Contentful blog post fields. Every property name lives in `packages/cms/src/notion/properties.ts`, shared by the queries and the mapping. Notion matches names exactly, case included, and rejects a whole query (the routes then answer 502) when a filter or sort names a property it doesn't have or uses the wrong type. **A rename or type change in the database needs the same change in `properties.ts`, `map.ts` (both in `packages/cms/src/notion/`) and this table.**
 
 | Property | Notion type (API type) | Used for | `UnifiedPost` field |
 |---|---|---|---|
@@ -111,11 +147,29 @@ The routes and the adapter read the 📰 Journal CMS data source, whose properti
 
 `Draft` (checkbox) also exists in the database but isn't read: `Status` decides whether a post is published. Text values are joined across their segments, since Notion splits text wherever its formatting changes.
 
-`src/services/cms/adapters.ts` is the registry: an ordered array of adapter instances. Array order is priority order when two sources publish the same slug. Notion is registered only while the `notion` feature flag is on (see `VITE_FEATURES`); while it is off, the site never calls `/api/notion`, and Notion posts are neither listed nor found by slug.
+`src/services/cms/adapters.ts` is the browser's registry: an ordered array of `createApiAdapter` instances. Array order is priority order when two sources publish the same slug. Notion is registered only while the `notion` feature flag is on (see `VITE_FEATURES`); while it is off, the site never calls `/api/notion`, and Notion posts are neither listed nor found by slug. Sanity is registered last, and only while the `sanity` flag is on.
+
+#### Sanity schema
+
+Studio's schema lives in `studio/schemaTypes/`. `packages/cms` can't import it (it depends on `sanity`), so Studio extracts it to `studio/schema.json` (`bun run schema:extract` in `studio/`), and `packages/cms/src/sanity/projection.spec.ts` checks that every field the GROQ projections read exists there. Studio's CI fails when `schema.json` is out of date. **A field change needs the same change in `studio/schemaTypes/`, `studio/schema.json`, `projection.ts`, `map.ts` (both in `packages/cms/src/sanity/`) and this table.**
+
+| Field (`blogPost`) | Sanity type | Used for | `UnifiedPost` field |
+|---|---|---|---|
+| `title` | `string`, required | | `title` |
+| `slug` | `slug` (from the title), required | Listed only when set; the slug route matches it exactly | `slug` |
+| `subtitle` | `string` | | `subtitle` |
+| `description` | `text` | | `description` |
+| `category` | `string` | `?category=` filter | `category` |
+| `tags` | references to `tag` documents (`name`, `slug`, `description`) | `?tag=` filter, by the tag's `name` | `tags` (the names) |
+| `authors` | references to `author` documents (`name`, `image`, `shortBio`) | | `authors` (`avatarUrl` from the image) |
+| `publishDate` | `datetime`, required | Listed only when set; sort, newest first | `publishDate` |
+| `heroImage`, `thumbnail` | `image`, with `alt` | | `heroImage`, `thumbnail` (`description` from `alt`) |
+| `body` | Portable Text: blocks, `image` (with `alt`) and `code` (`@sanity/code-input`) | | `body` (Markdown) |
+| `featured` | `boolean`, default false | Not read yet (P10) | |
 
 ### Aggregator
 
-`src/services/cms/aggregator.ts` holds the multi-source logic as plain async functions, testable without React:
+`packages/cms/src/aggregator.ts` holds the multi-source logic as plain async functions, testable without React:
 
 - **`createMergedFeed(adapters, { category?, tag? })`** returns a feed with `load(count)`, which resolves to the first `count` posts across all sources, newest first.
   - Every adapter returns its posts newest first, so the feed is a k-way merge: it keeps a cursor and a buffer per source and only fetches a source's next page when its buffer runs out. A larger `count` reads on from where the feed stopped and never refetches.
@@ -129,12 +183,11 @@ The hooks are thin. `usePosts({ limit, category, tag })` keeps one feed per cate
 
 ### Adding a content source
 
-1. Add the source name to `CMSSource` in `src/types/cms.d.ts`.
-2. Implement `CMSAdapter` in `src/services/cms/<Name>Adapter.ts`, mapping onto `UnifiedPost`. Body text must be Markdown.
-3. If the source needs a secret, put the calls behind a function in `api/` (as Contentful and Notion do), using the helpers in `api/_routes.ts`. Never use a `VITE_`-prefixed variable for a secret, because Vite inlines those into the browser bundle.
-4. Register an instance in `src/services/cms/adapters.ts`.
-5. Implement `getSearchIndex()`: every listed post, without its body, from a route that reads the source to its end. Search then covers the source with no other change.
-6. Add `<Name>Adapter.spec.ts` covering mapping, fallbacks, pagination and not-found. `ContentfulAdapter.spec.ts` and `NotionAdapter.spec.ts` show the pattern; the functions get specs next to them (`api/contentful/_handlers.spec.ts`).
+1. Add the source name to `CMSSource` in `packages/cms/src/types.ts` (the blog's alias in `src/types/cms.d.ts` follows it).
+2. In `packages/cms/src/<source>/`, add `client.ts` (credentials from server-only variables, never `VITE_`-prefixed: Vite inlines those into the browser bundle), `map.ts` (onto `UnifiedPost`, body as Markdown) and `source.ts` (a `CMSAdapter`, including `getSearchIndex()`: every listed post, without its body, read to the source's end). Give each a spec next to it; `packages/cms/src/notion/` shows the pattern. Export the source and an `is<Source>Configured()` from `packages/cms/server.ts`. Importing `server.ts` must not throw when the source isn't configured (`packages/cms/server.spec.ts`).
+3. Add the three routes in `apps/blog/api/<source>/` (`posts.ts`, `posts/[slug].ts`, `search-index.ts`), copying a sibling: HTTP only, with the helpers in `api/_routes.ts`.
+4. Register `createApiAdapter('<source>')` in `src/services/cms/adapters.ts`, and add the source's name to `SOURCE_NAMES` in `apiAdapter.ts`.
+5. Add the source to `SOURCES` in `e2e/blog/api.spec.ts`.
 
 No hook, page or aggregator change is needed.
 
@@ -142,7 +195,7 @@ No hook, page or aggregator change is needed.
 
 Search runs in the browser over an index of every post's metadata, so results are ranked, consistent across sources, and need no request per keystroke. Post bodies are not searched (see #886 for the options weighed and the decisions behind this).
 
-- **Index routes.** `GET /api/contentful/search-index` and `GET /api/notion/search-index` answer `{ results }` with every listed post of their source, in the same raw shape as the posts routes and by the same listing rules (`publishDate_exists`; `listedFilters` in `shared/notion.ts`). Contentful uses a slim query, `GET_SEARCH_INDEX`, without bodies or hero images; a Notion query never returns bodies. Each route reads 100 posts per CMS request until the source is exhausted, so no post is left out once a source passes one page, and sets `X-Search-Documents` to the number of posts (read it from a response with `curl -i`; request logs don't record response headers). The Sentry breadcrumb below records the size each reader's browser loads. Responses are edge-cached like the posts routes, so the index costs one CMS request per 100 posts per cache refresh.
+- **Index routes.** `GET /api/contentful/search-index`, `GET /api/notion/search-index` and `GET /api/sanity/search-index` answer `{ results }` with every listed post of their source, as `UnifiedPost`s like the posts routes, by the same listing rules (`publishDate_exists`; `listedFilters` in `packages/cms/src/notion/properties.ts`). Contentful uses a slim query, `GET_SEARCH_INDEX`, without bodies or hero images; a Notion query never returns bodies. Each route reads 100 posts per CMS request until the source is exhausted, so no post is left out once a source passes one page, and sets `X-Search-Documents` to the number of posts (read it from a response with `curl -i`; request logs don't record response headers). The Sentry breadcrumb below records the size each reader's browser loads. Responses are edge-cached like the posts routes, so the index costs one CMS request per 100 posts per cache refresh.
 - **Index.** `loadSearchIndex` (`src/services/search/searchIndex.ts`) calls `getSearchIndex()` on every registered adapter, so the adapters' existing mapping applies and the `notion` flag is respected: while it is off, nothing calls `/api/notion`. A failing source is left out and reported to Sentry, as in the feed; loading fails only when every source fails. Documents are `SearchDocument`s: title, subtitle, description, category, tags, author names, slug, date and thumbnail.
 - **Ranking.** `createSearchEngine` (`searchEngine.ts`) indexes them with MiniSearch. Every word of the query must match, as a prefix or with one typo in a word of five characters or more; field boosts rank title over tags, then subtitle and description, then author and category. Queries under two characters return nothing. Both sit behind the `SearchEngine` interface, so moving search to the server (to search bodies, or past a couple of thousand posts) only replaces the index source and this module.
 - **Loading.** `src/services/search/index.ts` holds MiniSearch and is only loaded with `import()`, by `useSearch` (`src/hooks/search`), the first time a search is shown. The loaded engine is shared by the modal and the page for 5 minutes, the routes' edge-cache lifetime, so new posts and Notion's expiring signed thumbnail links don't go stale in a long-open tab; `useSearch` asks for it again on each query and each time the modal opens, which costs nothing while it is fresh. An engine built while a source failed is used but not kept, so the next search retries that source. Load time and document count go to Sentry as a breadcrumb.
@@ -157,8 +210,8 @@ A tag is identified by its **name**, the only identifier every source shares. `T
   - Contentful tags (`contentfulMetadata.tags`), used by newer posts;
   - the legacy `tags` field (`Array<Symbol>`), used by older ones.
 
-  The adapter shows both, de-duplicated, and filters on either: `tags_contains_some: [name]` OR the Contentful tag's ID. Contentful tags can only be filtered by ID, so `getTagId` (`api/contentful/_shared.ts`) looks the name up in the space's tag list, fetched once per function instance from the delivery REST API (`/tags`). The GraphQL API can't list tags. If the tag list can't be fetched, the function still filters the legacy field by name.
-- **Notion** filters `Tags` with `multi_select.contains` on the name. Most tags aren't Notion's, so `/api/notion/posts?tag=` first checks that the name is one of the `Tags` options, and answers with no posts without querying when it isn't.
+  The adapter shows both, de-duplicated, and filters on either: `tags_contains_some: [name]` OR the Contentful tag's ID. Contentful tags can only be filtered by ID, so `getTagId` (`packages/cms/src/contentful/client.ts`) looks the name up in the space's tag list, fetched once per function instance from the delivery REST API (`/tags`). The GraphQL API can't list tags. If the tag list can't be fetched, the source still filters the legacy field by name and marks the answer `partial`, so it isn't edge-cached.
+- **Notion** filters `Tags` with `multi_select.contains` on the name. Most tags aren't Notion's, so `notionSource` first checks that the name is one of the `Tags` options, and answers with no posts without querying when it isn't.
 
 ### Content outside the seam
 
@@ -173,11 +226,20 @@ The contact form (`features/ContactForm`) and the newsletter signup (`features/N
 - `POST /api/contact` takes `{ name, email, subject?, message }` and emails it to `CONTACT_TO_EMAIL` (`POST /emails`), with `reply_to` set to the reader's address.
 - `POST /api/subscribe` takes `{ email }` and adds it to the Resend audience `RESEND_AUDIENCE_ID` (`POST /audiences/{id}/contacts`). Resend has renamed audiences to segments and deprecated these endpoints; they still work. An address that is already subscribed gets the same answer as a new one, so the form never tells whether an address is on the list.
 
-Both forms validate with react-hook-form and the zod schemas in `shared/forms.ts`, and the functions validate again with the same schemas. The schemas live in `shared/`, the contract between `api/` and `src/`: it has its own `tsconfig.json` because Vercel compiles every file a function imports with the nearest one and Node loads the result as CommonJS, and it is not under `api/` because the dev server proxies `/api/*` to `vercel dev`, so a source module requested from that path would never reach Vite. `src/` imports it as `@shared/*`; `api/` imports it relatively. The form shows its success message only after a 2xx answer; on any other answer it shows an error and keeps what the reader typed.
+Both forms validate with react-hook-form and the zod schemas `shared/forms.ts` re-exports from `@brianlusina/server/schemas`, and the functions validate again with the same schemas. The re-export lives in `shared/`, the contract between `api/` and `src/`: it has its own `tsconfig.json` because Vercel compiles every file a function imports with the nearest one and Node loads the result as CommonJS, and it is not under `api/` because the dev server proxies `/api/*` to `vercel dev`, so a source module requested from that path would never reach Vite. `src/` imports it as `@shared/*`; `api/` imports it relatively. The form shows its success message only after a 2xx answer; on any other answer it shows an error and keeps what the reader typed.
 
-`createFormHandler` in `api/_forms/handler.ts` answers, in order: `405` to anything but `POST`, `503` while the form's environment variables are not all set (the function logs which are missing), `429` after 5 requests from one address in 10 minutes, `200` without sending anything when the hidden `website` honeypot field is filled (and a log line, so autofill that fills it shows up), `400` with `fieldErrors` when the schema rejects the body, `502` when Resend fails or takes over 10 seconds (Resend's answer goes to the function logs, not to the browser), and `200` once Resend accepts the form.
+The handlers come from `packages/server` (`@brianlusina/server`): `api/contact.ts` is `toVercelHandler(createContactHandler({ site: 'blog', turnstile: false }))`, and `api/subscribe.ts` mounts `createSubscribeHandler()` the same way. `apps/sites` mounts the same contact handler on home's `POST /api/contact` (see [apps/sites](#appssites)). `createFormHandler` answers, in order:
+1. `405` to anything but `POST`;
+2. `503` while the form's environment variables are not all set (the function logs which are missing);
+3. `429` after 5 requests from one address to one form in 10 minutes;
+4. `200` without sending anything when the hidden `website` honeypot field is filled (and a log line, so autofill that fills it shows up);
+5. where Turnstile is on (the sites, not the blog): `400` when `turnstileToken` is missing or Cloudflare rejects it, and `502` when Cloudflare can't be asked;
+6. `400` with `fieldErrors` when the schema rejects the body;
+7. `502` when Resend fails or takes over 10 seconds (Resend's answer goes to the function logs, not to the browser), and `200` once Resend accepts the form.
 
-The rate limit is **best-effort**: it counts in the memory of one function instance, and Vercel runs and recycles several, so it slows down one client hammering an instance but is not a hard limit. Spam protection is the honeypot plus this rate limit; there is no CAPTCHA.
+Every contact email carries a `Site:` line naming the site it came from: the site the handler is mounted on, never one named in the body. Line breaks in the subject are collapsed to spaces, so a reader can't add an email header.
+
+The rate limit counts in Upstash Redis over its REST API when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, so every instance shares one count. Without them, or when Upstash fails or takes over a second, the request is counted in the instance's memory instead: a form never fails or waits on its rate limit. Spam protection is the honeypot, the rate limit, and on the sites Cloudflare Turnstile. The blog gets Turnstile when it adopts the shared form after cutover.
 
 ## Error handling and observability
 
@@ -208,35 +270,55 @@ Each `VITE_*` value is read with `readEnv` (`src/config/runtimeEnv.ts`), which r
 | `VITE_FIREBASE_*` | Firebase Analytics (optional, production only). |
 | `VITE_ENV`, `VITE_APP_NAME`, `VITE_APP_TITLE` | Environment label and site naming. |
 | `VITE_FEATURES` | Feature flag overrides, a comma-separated list such as `newsletter=on,search=off`. See [Feature flags](#feature-flags). |
-| `NOTION_API_KEY`, `NOTION_DATA_SOURCE_ID` (or `NOTION_DATABASE_ID`) | **Server only**, read by `api/notion`. Queries target a data source (Notion API 2025-09-03). `getDataSourceId()` in `api/notion/_shared.ts` uses `NOTION_DATA_SOURCE_ID` as is, or looks up the first data source of `NOTION_DATABASE_ID` once per function instance. |
-| `RESEND_API_KEY` | **Server only**, read by `api/contact` and `api/subscribe`. A Resend API key that can send emails and manage contacts. |
-| `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | **Server only**, read by `api/contact`. The address contact messages go to, and the sender they come from. The sender must be on a domain verified in Resend, and may include a name: `Journal <forms@example.com>`. |
+| `NOTION_API_KEY`, `NOTION_DATA_SOURCE_ID` (or `NOTION_DATABASE_ID`) | **Server only**, read by `api/notion`. Queries target a data source (Notion API 2025-09-03). `getDataSourceId()` in `packages/cms/src/notion/client.ts` uses `NOTION_DATA_SOURCE_ID` as is, or looks up the first data source of `NOTION_DATABASE_ID` once per function instance. |
+| `SANITY_PROJECT_ID`, `SANITY_API_TOKEN`, `SANITY_DATASET` (default `production`), `SANITY_API_VERSION` (default `2025-02-19`) | **Server only**, read by `api/sanity`. The token (a Viewer token) is required: the datasets are private. Vercel's Preview environment reads `staging`, Production reads `production`. |
+| `SITES_FEATURES`, `EDGE_CONFIG` | `apps/sites` flags: a `VITE_FEATURES`-style list, and the Edge Config connection string Vercel sets when a store is connected. Both server-side (see [packages/flags](../packages/flags/README.md)). |
+| `PUBLIC_GA_MEASUREMENT_ID` | `apps/sites`: the blog's GA4 measurement ID. Public by design; GA4 only loads in production, after consent. |
+| `RESEND_API_KEY` | **Server only**, read by `api/contact` and `api/subscribe`, and by `apps/sites`' `/api/contact` (set it on `yggdrasil` too). A Resend API key that can send emails and manage contacts. |
+| `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | **Server only**, read by both contact handlers (set them on `yggdrasil` too). The address contact messages go to, and the sender they come from. The sender must be on a domain verified in Resend, and may include a name: `Journal <forms@example.com>`. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | **Server only**, on both Vercel projects. The forms' shared rate limit; without them each instance counts in memory. |
+| `TURNSTILE_SECRET_KEY` | **Server only**, `apps/sites`. Cloudflare Turnstile's secret; the sites' contact form answers 503 without it. |
+| `PUBLIC_TURNSTILE_SITE_KEY` | `apps/sites`: Turnstile's public site key, which the contact form renders the widget with. Set on Preview and Staging, since the contact E2E test checks that the form sends a token. To run that test locally, start dev with Cloudflare's always-pass test key, `1x00000000000000000000AA`. |
 | `RESEND_AUDIENCE_ID` | **Server only**, read by `api/subscribe`. The ID of the Resend audience (now called a segment) that newsletter subscribers join. |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Build only, set in the Vercel project: `@sentry/vite-plugin` creates the Sentry release and uploads the source maps of the bundle Vercel deploys. Without them the plugin skips the upload. |
 
 ### Feature flags
 
-Feature flags turn a feature on or off per environment without a code change. They ride on the same `readEnv` path as the rest of the configuration, so they are known before the first render: no extra request, no flicker, and nothing that can be down.
+Flags live in `packages/flags` (`@brianlusina/flags`): one typed registry per app, resolved remote → env → default. **[packages/flags/README.md](../packages/flags/README.md)** has the syntax, the flag tables for both apps, and how to add, set and remove a flag. The blog keeps env flags (`VITE_FEATURES`, read once at page load); `apps/sites` also reads Vercel Edge Config, at render only.
 
-| Flag | Default | Gates |
-|---|---|---|
-| `newsletter` | off | The newsletter signup: `NewsLetterSection` on the home page, `NewsLetterCTA` after articles, and the "Join Our Community" section on the About page. |
-| `search` | off | Site search (see [Search](#search)): the navbar search button and its shortcuts, and the `/search` page, which is not found while the flag is off. The dialog and the search index load with `lazy()` and `import()` on first use, the dialog inside its own `ErrorBoundary`, so a chunk that fails again after the one reload (see [Error handling and observability](#error-handling-and-observability)) drops the dialog, not the navbar. |
-| `notion` | on | Notion as a post source. While it is off, `NotionAdapter` is not registered, so the site never calls `/api/notion` and Notion posts are neither listed nor found by slug. `api/notion` itself is not gated. |
+## apps/sites
 
-**Setting flags.** `VITE_FEATURES` holds overrides as a comma-separated list, such as `newsletter=on,search=off`. A value is `on`/`off`, `true`/`false` or `1`/`0` (any case), and a bare name means on. A flag the list doesn't name keeps its default. An unknown name, an unknown value or a malformed entry is skipped, with a `console.warn` in development, so a typo never breaks the app. Flags are read once when the page loads.
+`apps/sites` is one Astro app (`output: 'server'`) that serves `brianlusina.com` (the `home` site) and `folio.brianlusina.com` (`folio`). The blog stays in `apps/blog`. Paths in this section are relative to `apps/sites/`. Run it with `bun run dev:sites` from the root, and build it with `bun run build:sites`.
 
-- **Vercel:** set `VITE_FEATURES` in the project's environment variables, separately for Production and Preview, then redeploy. Vite inlines it at build time, so a change only takes effect with the next deployment.
-- **Docker:** pass `-e VITE_FEATURES=...` (or put it in the `--env-file`) and restart the container. No rebuild is needed.
-- **Locally:** set it in `.env.local` and restart `bun dev`.
+- **Registry:** `sites.config.json` names every host per environment (`production`, `staging`, `development`) and the redirect hosts (`www.brianlusina.com` → `brianlusina.com`). The `SITES_CONFIG` environment variable, a JSON string with the same shape, replaces the file. `src/sites/registry.ts` validates it when the server starts, and an invalid one throws `Invalid SITES_CONFIG`. Hosts are compared lowercased, without a trailing dot or a default port.
+- **Resolution** (`src/sites/resolve.ts`), in this order:
+  1. a redirect host answers 301 to its target, with the same path and query;
+  2. the internal prefixes (`/home/...`, `/folio/...`) are a 404 everywhere, so each page has one URL;
+  3. a production hostname always serves its own site;
+  4. any other registered host serves its site, unless an override applies;
+  5. an unregistered host outside production (a Vercel preview URL) serves the override, or a landing page that links each site;
+  6. anything else is a 404.
+- **Override:** outside production, `?site=home|folio` picks the site and sets an `HttpOnly` `site` cookie, so later links keep it. The cookie applies when there's no query. Vercel gives one preview URL per deployment, not one per site, so this is how a preview shows both. A production hostname refuses the override even when `VERCEL_ENV` is unset (a self-hosted production), so nobody can make `brianlusina.com` serve folio.
+- **Middleware** (`src/middleware.ts`): it rewrites the request to `src/pages/<site>/...` and sets `locals.site`. Astro runs the middleware again for the rewritten request, and `locals.rewritten` lets that pass through.
+- **Caching:** production pages get `Cache-Control: s-maxage=300, stale-while-revalidate=86400`; the CDN's cache key includes the host. A page rendered while a flag provider was skipped (Edge Config failed or took longer than 300 ms) gets `private, no-store` instead: `Site.astro` sets `locals.flagsDegraded`, so fallback flags are never cached for every reader. Everywhere else the override cookie can change any page, so those responses (staging, local and preview pages, override and landing) are `private, no-store` with `Vary: Cookie`, since a cached copy could serve the wrong site. There's no ISR yet: the pages are placeholders with nothing to revalidate. It comes with content.
+- **SEO:** canonical URLs always name the production host (`canonicalUrl` in `src/sites/urls.ts`). Each site has its own `robots.txt`, which is open in production and `Disallow: /` elsewhere (a preview's landing answers `/robots.txt` closed, since crawlers send no cookie), and its own `sitemap.xml` built from `src/sites/routes.ts`. Outside production, every response carries `X-Robots-Tag: noindex`.
+- **Links between sites:** `siteUrl` builds them per environment. On a preview, a link to a site is the same origin with `?site=`, and a link to the blog goes to staging.
+- **Shared chrome:** `Site.astro` wraps every page in `SiteHeader` and `SiteFooter` from `packages/ui`. Their links to Home, Folio and Blog come from `siteLinks` (`src/sites/links.ts`, over `siteUrl`), so staging links to staging, and the current site's link carries `aria-current`. The footer links `/privacy` and home's `/contact`, and shows "Cookie settings" while the `analytics` flag is on. Unknown paths render the shared `NotFound` inside the site's chrome; an unknown host gets it without chrome. The privacy page's text is `packages/ui/content/privacy.md`, rendered by `src/components/PrivacyPage.astro` on both sites.
+- **Contact:** `/contact` and `POST /api/contact` exist on home only (`src/pages/home/`); folio links there. The route mounts the shared contact handler with Turnstile on (see [Forms](#forms)), and the `Contact` island validates with the same schema and sends a `contact_submit` event. An answer to anything but `GET` or `HEAD` is never cached: it's always `private, no-store`.
+- **Styling:** Tailwind 3 through PostCSS with the `@brianlusina/ui` preset. The layout inlines `themeScript`, so the theme matches the blog's before first paint.
+- **Adapter seam:** `astro.config.mjs` names the adapter on one line (`const adapter = vercel()`). Self-hosting changes that line to `@astrojs/node`; nothing else depends on Vercel.
 
-**Reading a flag.** Wrap UI in `<Feature name="search" fallback={...}>` (`src/components/Feature`), which renders its children only while the flag is on, or call `useFeatureFlag('search')` (`src/hooks/features`). Code outside React imports the parsed flags from `src/config/features.ts` (`import features from '@/config/features'`), as `src/services/cms/adapters.ts` does. Names are checked by TypeScript, so a misspelt flag fails `bun run typecheck`.
+### Analytics and consent
 
-Code behind a flag that is off still ships in the bundle, because the value can change at runtime in the Docker image. Load anything sizeable behind a flag with `lazy()` from `@/lib/chunkReload`, as `SearchLauncher` does for the search dialog, to keep it out of the initial bundle.
-
-**Adding a flag.** Add it to `FEATURE_DEFAULTS` in `src/config/features.ts`, which is the only place flags are declared. A new or unfinished feature defaults to `false`, so an environment without `VITE_FEATURES` hides it. Gate the feature with `<Feature>`, `useFeatureFlag` or `features.<name>`. Test both states: render under `<FeaturesProvider value={{ ...FEATURE_DEFAULTS, <name>: true }}>` (`src/providers/features`), or set `window.__ENV__ = { VITE_FEATURES: '...' }` and reload the module for code outside React (`src/services/cms/adapters.spec.ts`). Add the flag to the table above. `VITE_FEATURES` is already in `CLIENT_ENV_KEYS`, so no server change is needed.
-
-**Removing a flag.** Once a feature has been on in production for a release and isn't expected to be turned off again, delete it from `FEATURE_DEFAULTS`, unwrap its `<Feature>` (or remove its check), delete the code for the off state and its tests, and drop it from the table above and from any `VITE_FEATURES` values. A name left in `VITE_FEATURES` after its flag is gone is ignored with a development warning. Flags meant as lasting switches (`notion`) stay.
+On `apps/sites` (spec §6.4), two tools each do one job:
+- **Vercel Web Analytics** counts traffic per site. It's cookieless, so it runs for everyone, including readers who decline. `Site.astro` renders `<Analytics />` from `@vercel/analytics/astro`, and Vercel collects only in production.
+- **GA4** covers journeys across sites and custom events. It runs only behind the consent banner, and only while the `analytics` flag is on.
+  - **Consent first:** `src/components/SiteAnalytics.tsx` renders `ConsentBanner` (`packages/ui`). Only once the reader accepts does `createAnalytics` (`packages/analytics`) load `gtag.js`, set Consent Mode (everything denied by default, then `analytics_storage` granted), and send a `page_view` with a `site` parameter. Before that nothing loads, so a reader who declines makes no request to Google ("basic" Consent Mode).
+  - **The choice is remembered** in the `consent` cookie, which is shared across `.brianlusina.com` like the theme cookie (`sharedCookieDomain`). Anything but exactly `granted` or `denied`, two conflicting cookies included, counts as no choice, and the reader is asked again.
+  - **Withdrawing is as easy as accepting:** `openConsentSettings()` (`packages/ui`) shows the banner again. Declining, including after an earlier accept, calls `revoke()`: analytics storage is denied, nothing more is sent, and GA's `_ga` cookies are expired on the host and its parent domains. The footer's "Cookie settings" button calls it.
+  - **Production only:** outside production (`locals.site.env`), or without `PUBLIC_GA_MEASUREMENT_ID`, accepting loads nothing. `e2e/sites/consent.spec.ts` checks on every deployment that no Google request happens before consent. Where the banner shows, it accepts and checks that no Google request happens after that either, except on a production host. There it blocks Google, so CI never records a hit, and checks that `gtag.js` was asked for. A production run with the flag on but no measurement ID fails. `E2E_EXPECT_ANALYTICS` (`on` or `off`; the `expect_analytics` input of a manual run, otherwise the repository variable) makes the banner required or forbidden, so a banner that stops rendering fails the run instead of skipping it. Leave it unset while Preview and Production differ, since one variable covers every `yggdrasil` deployment. Every site test also answers Vercel Web Analytics' requests with an empty 204 (`e2e/sites/fixtures.ts`), so test runs aren't counted as visits.
+  - **Custom events** (`SiteEvent`): `resume_download`, `contact_submit` (with `outcome`), `outbound_click` (origin and path only) and `project_filter`. P7 defines them, and later pages send them.
+- **Privacy page:** `/privacy` on both sites lists both trackers, every cookie and what the contact form keeps. The blog keeps Firebase Analytics, without a banner, until it adopts these pieces after cutover, and the privacy page says so.
 
 ## Deployment topology
 
@@ -246,8 +328,9 @@ Code behind a flag that is off still ships in the bundle, because the value can 
   - **Static files:** `dist/`, with `index.html` for any other path (the SPA's routes). Files directly in `/assets/`, which Vite content-hashes, are cached for a year (`scripts/repo-policy.spec.ts` keeps unhashed files out of the top of `public/assets/`); `index.html` (with the configuration set) is `no-cache`. A missing `/assets/*` file is a 404, not `index.html`.
   - **Functions:** `/api/...` runs the matching file in `api/` by Vercel's file-system rules: `api/notion/posts.ts` serves `/api/notion/posts`, `api/notion/posts/[slug].ts` serves `/api/notion/posts/:slug`, `api/a/index.ts` serves `/api/a`, and files and directories starting with `_` (such as `api/_forms/`) are not routes. An unknown `/api` path is a JSON 404, and a function that fails to load or throws a JSON 500. `server/adapter.ts` passes a handler the part of `VercelRequest` and `VercelResponse` the functions use: `req.method`, `req.query` (with the dynamic segments), `req.headers`, `req.body` (parsed when it is JSON), `req.socket.remoteAddress` (the client's address), and `res.status`, `res.setHeader`, `res.json`, `res.send` and `res.end`. A function that needs more must have it added there.
   - **Build:** `bun apps/blog/server/build.ts` (from the root) bundles the server and each function, with the packages they import, into `dist-server/`, so the image has no `node_modules`.
-  - **Configuration** comes from the container's environment when it starts: the `VITE_*` variables (set in `index.html`, see [Configuration](#configuration)) and the server-only ones (`CONTENTFUL_CMS_*`, `NOTION_*`, `RESEND_*` and `CONTACT_*`). The image is built without build arguments, so one image runs in every environment. `PORT` changes the port (default 8080). Run it behind a proxy that overwrites `X-Forwarded-For`: the form functions rate-limit by the address in that header when it is set, so a client could otherwise send a new one with each request.
+  - **Configuration** comes from the container's environment when it starts: the `VITE_*` variables (set in `index.html`, see [Configuration](#configuration)) and the server-only ones (`CONTENTFUL_CMS_*`, `NOTION_*`, `SANITY_*`, `RESEND_*`, `CONTACT_*` and `UPSTASH_REDIS_REST_*`). The image is built without build arguments, so one image runs in every environment. `PORT` changes the port (default 8080). Run it behind a proxy that overwrites `X-Forwarded-For`: the form functions rate-limit by the address in that header when it is set, so a client could otherwise send a new one with each request.
   - **Health:** `/healthz` answers `ok`, and the Dockerfile's `HEALTHCHECK` polls it.
+- **Sanity Studio** (`studio/`) is hosted by Sanity. `ci_sanity_studio.yml` type-checks and builds it, and checks `schema.json` is current, on every push. It deploys only from `staging` and `production`. A hosted Studio's dataset is fixed when it's built, so each of those branches deploys its own Studio, from the GitHub Environment named after it, against the dataset of the same name, and `sanity deploy` uploads that branch's schema to that dataset. GitHub fills anything an Environment lacks from repository-level values, so the deploy reads its app ID, hostname and token only from Environment-only secrets (`SANITY_STUDIO_APP_ID`, `SANITY_STUDIO_HOSTNAME`, `SANITY_STUDIO_AUTH_TOKEN`, never set at repository level), refuses to run when any is missing, and refuses unless the Environment's `SANITY_STUDIO_DATASET` is the branch name.
 - A static-only host (GitHub Pages) serves the app without any posts: the aggregator degrades gracefully, but both sources fail, and the forms show their error message. Only the Apollo-queried authors, About and Social content appears.
 - `bun dev` does not run `api/`, but proxies `/api/*` to `vercel dev` on port 3000 (`API_PROXY_TARGET` overrides it). Run both to work on posts or the forms locally (BrianLusina/journal#802).
 
@@ -269,13 +352,14 @@ Code behind a flag that is off still ships in the bundle, because the value can 
   - **Tags:** `@smoke` (every route, the 404 paths, the search flag, and the article inventory: every recorded article still opens with the same heading and is still listed on `/articles`), `@visual` (home, an article and About, light and dark, 1440 and 390 wide), `@a11y` (no axe rule beyond the recorded ones per route) and `@record` (rewrites the baselines; only with `E2E_RECORD=1`).
   - **Baselines:** `e2e/baseline/blog-articles.json` and `blog-axe.json` are recorded from a live deployment; screenshots live in `e2e/blog/__screenshots__/` and are only generated and compared in CI's `mcr.microsoft.com/playwright:v1.65.0-noble` container, since fonts render differently per OS (locally they are skipped). To update them, add the **`update-baselines`** label to a PR: `e2e-update-baselines.yml` records them from that PR's Vercel preview and commits them. That commit is pushed with `GITHUB_TOKEN`, which doesn't start the Tests and Lint workflows, so push a later commit before merging.
   - **What fails a test:** console errors, uncaught exceptions and failed requests from the deployment itself (requests the page cancels don't count). Third-party failures (analytics, image CDNs) are ignored. Expected failures (each CMS answering 404 for a slug it doesn't have) and known production defects (`KNOWN_DEFECTS`, each naming its issue) are listed in `e2e/lib/errors.ts`; `/authors` is marked `test.fail` until #946 is fixed.
-  - **CI:** `e2e.yml` runs the whole suite on every successful Vercel `deployment_status` (previews, staging, production) against the deployment's URL, and `@smoke` against production every 30 minutes. `workflow_dispatch` tests any URL.
-  - **Protected previews:** set the GitHub Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel → Project → Settings → Deployment Protection → Protection Bypass for Automation). The tests send it only to the deployment's own origin, never to third-party hosts.
+  - **Sites projects:** `home` and `folio` run `e2e/home/` and `e2e/folio/`. On any host outside production (a preview, staging, or a local server), `e2e/sites/fixtures.ts` sets the `site` cookie so the page serves the site under test; production hosts refuse it, so it isn't sent there.
+  - **CI:** `e2e.yml` runs on every successful Vercel `deployment_status` (previews, staging, production) against the deployment's URL, and runs `@smoke` against the production blog every 30 minutes. Vercel names a deployment's environment `<Preview|Production> – <project>` once more than one project deploys the repository, and just `Preview` or `Production` before that. `e2e/lib/projects.ts` maps it to the Playwright projects: `lib`, `setup` and `blog` for `journal` or a bare name; `lib`, `home` and `folio` for `yggdrasil` (apps/sites). An unknown name fails the run. `workflow_dispatch` tests any URL; its `environment` input (default `journal`) picks the projects.
+  - **Protected previews:** set the GitHub Actions secrets `VERCEL_AUTOMATION_BYPASS_SECRET` (journal) and `VERCEL_AUTOMATION_BYPASS_SECRET_SITES` (yggdrasil), from each project's Vercel → Settings → Deployment Protection → Protection Bypass for Automation. A sites run never falls back to the journal's secret. The tests send it only to the deployment's own origin, never to third-party hosts.
   - **Locally:** `E2E_BASE_URL=https://blog.brianlusina.com bun run e2e`, or point it at `vercel dev`. `PW_CHROMIUM_PATH` overrides the browser binary, and `HTTPS_PROXY` is honoured.
 
 ## Known limits and follow-ups
 
 | Area | Issue |
 |---|---|
+| A Sanity edit shows after up to about 6 minutes (the posts routes' edge cache); there is no revalidation webhook yet | P9 (the revalidate endpoint) |
 | Posts don't load under `vite dev` (Notion and Contentful both need `api/`) | BrianLusina/journal#802 |
-| The forms' rate limit is per function instance, and there is no CAPTCHA (see [Forms](#forms)) | Follow-up to BrianLusina/journal#826 |

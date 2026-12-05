@@ -5,6 +5,12 @@ WORKDIR /usr/src/app
 
 COPY package.json bun.lock ./
 COPY apps/blog/package.json apps/blog/
+COPY packages/cms/package.json packages/cms/
+COPY packages/analytics/package.json packages/analytics/
+COPY packages/flags/package.json packages/flags/
+COPY packages/server/package.json packages/server/
+COPY apps/sites/package.json apps/sites/
+COPY packages/ui/package.json packages/ui/
 RUN bun install --frozen-lockfile
 
 COPY . /usr/src/app
