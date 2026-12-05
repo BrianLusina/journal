@@ -31,4 +31,15 @@ test.describe('@smoke folio', () => {
 
     expect(await response.text()).toBe('User-agent: *\nDisallow: /\n');
   });
+
+  test('has no contact route', async ({ request, baseURL }) => {
+    const url = new URL('/api/contact', baseURL).toString();
+    const response = await request.post(url, {
+      headers: { ...bypassHeadersFor(url, baseURL!, process.env.VERCEL_AUTOMATION_BYPASS_SECRET), cookie: 'site=folio' },
+      data: {},
+      maxRedirects: 0,
+    });
+
+    expect(response.status()).toBe(404);
+  });
 });

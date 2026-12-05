@@ -14,3 +14,10 @@ declare namespace App {
     flagsDegraded?: boolean;
   }
 }
+
+interface ImportMetaEnv {
+  /** The GA4 measurement ID; GA only loads in production, after consent. */
+  readonly PUBLIC_GA_MEASUREMENT_ID?: string;
+  /** Cloudflare Turnstile's public site key for the contact form. The secret is TURNSTILE_SECRET_KEY. */
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
+}
