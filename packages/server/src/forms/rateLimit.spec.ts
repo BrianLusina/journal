@@ -48,6 +48,12 @@ describe('upstashStore', () => {
     ]);
   });
 
+  it('drops trailing slashes from the URL', async () => {
+    const fetch = vi.fn(() => answer(200, [{ result: 1 }, { result: 1 }]));
+    await upstashStore({ url: 'https://redis.example.com///', token: 't', fetch }).hit('k', WINDOW);
+    expect((fetch as Mock).mock.calls[0][0]).toBe('https://redis.example.com/pipeline');
+  });
+
   it('rejects on a non-2xx answer', async () => {
     const store = upstashStore({ url: 'https://r', token: 't', fetch: () => answer(500, { error: 'down' }) });
     await expect(store.hit('k', WINDOW)).rejects.toThrow(/500/);

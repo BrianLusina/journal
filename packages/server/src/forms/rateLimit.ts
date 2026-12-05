@@ -33,6 +33,13 @@ export function memoryStore(now: () => number = Date.now): RateLimitStore {
   };
 }
 
+/** `url` without trailing slashes, in linear time (a `/\/+$/` regex is quadratic on many slashes). */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
+}
+
 /**
  * Counts in Upstash Redis over its REST API, so every instance shares one count. INCR and PEXPIRE NX
  * go in one pipeline call: the window starts at the first hit and isn't extended by later ones.
@@ -50,7 +57,7 @@ export function upstashStore({
 }): RateLimitStore {
   return {
     async hit(key, windowMs) {
-      const answer = await fetch(`${url.replace(/\/+$/, '')}/pipeline`, {
+      const answer = await fetch(`${withoutTrailingSlashes(url)}/pipeline`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify([
