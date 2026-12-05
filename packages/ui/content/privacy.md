@@ -24,17 +24,17 @@ The blog doesn't have the cookie banner yet: it loads Google Analytics (through 
 | `consent` | Remembers whether you accepted or declined analytics cookies | 1 year |
 | `theme` | Remembers whether you chose the light or dark theme | 1 year |
 | `site` | Only on preview deployments: remembers which site a preview shows | Until you close the browser |
-| `_ga`, `_ga_*` | Google Analytics, only after you accept | Up to 2 years, as Google sets them |
+| `_ga`, `_ga_*` | Google Analytics: on brianlusina.com and folio.brianlusina.com only after you accept; on the blog, without asking (see above) | Up to 2 years, as Google sets them |
 
 ## Changing your mind
 
-Choose **Cookie settings** at the bottom of any page on brianlusina.com or folio.brianlusina.com to see the banner again. Declining after you accepted stops Google Analytics and removes its cookies.
+While Google Analytics is on for brianlusina.com and folio.brianlusina.com, choose **Cookie settings** at the bottom of any of their pages to see the banner again. When it is off, there is no banner or button, because nothing is sent to Google. Declining after you accepted stops Google Analytics and removes its cookies.
 
 ## The contact form
 
 The contact form sends your name, email address, subject, message and the site you sent it from to Brian's inbox, through [Resend](https://resend.com/legal/privacy-policy). Your email address is used only to reply.
 
-[Cloudflare Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/) checks that the form is sent by a person. To stop the form being flooded, your IP address is counted for 10 minutes, in [Upstash](https://upstash.com/trust/privacy.pdf) or in the server's memory, then forgotten.
+[Cloudflare Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/) checks that the form is sent by a person. To stop the form being flooded, your IP address is counted for 10 minutes. In [Upstash](https://upstash.com/trust/privacy.pdf), the count is deleted when the 10 minutes are up. If Upstash can't be reached, the count is kept in the server's memory instead. It stops counting after 10 minutes, but it is only cleared by a later request to the form, or when the server restarts.
 
 ## The newsletter
 

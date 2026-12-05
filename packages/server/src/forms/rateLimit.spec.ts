@@ -64,6 +64,15 @@ describe('upstashStore', () => {
     await expect(store.hit('k', WINDOW)).rejects.toThrow(/Upstash/);
   });
 
+  it('rejects when the expiry was not set, so a count never outlives its window', async () => {
+    const store = upstashStore({
+      url: 'https://r',
+      token: 't',
+      fetch: () => answer(200, [{ result: 1 }, { error: 'ERR syntax error' }]),
+    });
+    await expect(store.hit('k', WINDOW)).rejects.toThrow(/expiry/);
+  });
+
   it('rejects a request slower than its timeout', async () => {
     // AbortSignal.timeout runs on the real clock, so this uses a short real timeout.
     const fetch = vi.fn(

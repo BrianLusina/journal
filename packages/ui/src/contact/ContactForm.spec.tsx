@@ -1,17 +1,28 @@
 import type { Mock } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ContactForm, type ContactFields } from './ContactForm';
 
 let turnstileFails = false;
-vi.mock('./Turnstile', () => ({
-  // Gives its token as soon as it mounts, like a widget that passes the reader without a challenge,
-  // or reports an error, like a script a blocker stopped.
-  Turnstile: ({ onToken, onError }: { onToken: (token: string | undefined) => void; onError?: () => void }) => {
-    queueMicrotask(() => (turnstileFails ? onError?.() : onToken('token-1')));
-    return <div data-testid="turnstile" />;
-  },
-}));
+let turnstileRecovers = false;
+let tokens = 0;
+vi.mock('./Turnstile', async () => {
+  const { useEffect } = await import('react');
+  return {
+    // Gives a new token each time it mounts, like a widget that passes the reader without a challenge,
+    // or reports an error, like a script a blocker stopped, and may then pass on Turnstile's own retry.
+    Turnstile: ({ onToken, onError }: { onToken: (token: string | undefined) => void; onError?: () => void }) => {
+      useEffect(() => {
+        queueMicrotask(() => {
+          if (!turnstileFails) return onToken(`token-${++tokens}`);
+          onError?.();
+          if (turnstileRecovers) queueMicrotask(() => onToken(`token-${++tokens}`));
+        });
+      }, []);
+      return <div data-testid="turnstile" />;
+    },
+  };
+});
 
 const answer = (status: number, body: object = {}) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -30,6 +41,8 @@ const submit = () => screen.getByRole('button', { name: 'Send message' });
 
 beforeEach(() => {
   turnstileFails = false;
+  turnstileRecovers = false;
+  tokens = 0;
   global.fetch = vi.fn(() => answer(200, { ok: true })) as unknown as typeof fetch;
 });
 
@@ -158,24 +171,50 @@ describe('ContactForm', () => {
     await waitFor(() => expect(submit()).toBeEnabled());
   });
 
-  it('asks Turnstile for a new token after each attempt, since a token works once', async () => {
+  it('sends a new Turnstile token with each attempt, since a token works once', async () => {
     global.fetch = vi.fn(() => answer(502)) as unknown as typeof fetch;
     render(<ContactForm action="/api/contact" turnstileSiteKey="site-key" />);
     const user = await fill();
     await waitFor(() => expect(submit()).toBeEnabled());
-    const widget = screen.getByTestId('turnstile');
 
     await user.click(submit());
-
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByTestId('turnstile')).not.toBe(widget);
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await user.click(submit());
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+    const sent = (global.fetch as unknown as Mock).mock.calls.map(([, init]) => JSON.parse(init.body).turnstileToken);
+    expect(sent).toEqual(['token-1', 'token-2']);
+  });
+
+  it('keeps the fields as sent while sending, so a reply cannot wipe later edits', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    global.fetch = vi.fn(() => new Promise<Response>(resolve => (finish = resolve))) as unknown as typeof fetch;
+    render(<ContactForm action="/api/contact" />);
+    const user = await fill();
+
+    await user.click(submit());
+    await user.type(screen.getByLabelText('Message'), ' And more.');
+
+    expect(screen.getByLabelText('Message')).toHaveValue('Hello there.');
+    await act(async () => finish(new Response('{}', { status: 200 })));
+    expect(screen.getByLabelText('Message')).toHaveValue('');
   });
 
   it('submits on Enter like any form', async () => {
     render(<ContactForm action="/api/contact" />);
-    await fill();
-    fireEvent.submit(screen.getByLabelText('Name').closest('form') as HTMLFormElement);
+    const user = await fill();
+    await user.type(screen.getByLabelText('Name'), '{Enter}');
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+  });
+
+  it('clears the spam-check failure when Turnstile passes on its own retry', async () => {
+    turnstileFails = true;
+    turnstileRecovers = true;
+    render(<ContactForm action="/api/contact" turnstileSiteKey="site-key" />);
+
+    await waitFor(() => expect(submit()).toBeEnabled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says so when the Turnstile check cannot load, and lets the reader try it again', async () => {

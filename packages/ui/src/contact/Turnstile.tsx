@@ -30,16 +30,18 @@ function loadTurnstile(): Promise<void> {
     const script = document.createElement('script');
     script.src = TURNSTILE_SCRIPT_URL;
     script.async = true;
-    // Forgotten once loaded: window.turnstile answers from then on.
-    script.onload = () => {
-      loading = undefined;
-      resolve();
-    };
-    script.onerror = () => {
+    const failed = () => {
       loading = undefined;
       script.remove();
       reject(new Error('Turnstile failed to load'));
     };
+    // Forgotten once loaded: window.turnstile answers from then on.
+    script.onload = () => {
+      if (!window.turnstile) return failed();
+      loading = undefined;
+      resolve();
+    };
+    script.onerror = failed;
     document.head.appendChild(script);
   });
   return loading;

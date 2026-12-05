@@ -14,6 +14,9 @@ test.describe('@smoke site chrome', () => {
     await expect(nav.getByRole('link', { name: LABEL[site] })).toHaveAttribute('aria-current', 'true');
     await expect(nav.locator('[aria-current="true"]')).toHaveCount(1);
 
+    // The fixture's `site` cookie would keep a registered host (local, staging) on this site; a
+    // preview link sets the site itself with ?site=.
+    await page.context().clearCookies({ name: 'site' });
     await nav.getByRole('link', { name: OTHER[site] }).click();
     await expect(page.getByRole('navigation', { name: 'Sites' }).getByRole('link', { name: OTHER[site] })).toHaveAttribute(
       'aria-current',

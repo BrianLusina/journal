@@ -22,6 +22,8 @@ const originalEnv = process.env;
 
 beforeEach(() => {
   process.env = { ...originalEnv, ...env };
+  // Set only where a test asks for it, so a key in the shell can't change the answer.
+  delete process.env.TURNSTILE_SECRET_KEY;
   global.fetch = vi.fn(() => Promise.resolve(new Response('{"success":true}', { status: 200 }))) as unknown as typeof fetch;
 });
 

@@ -2,6 +2,13 @@ import type { APIContext } from 'astro';
 import type { Mock } from 'vitest';
 import { POST } from './contact';
 
+// The route builds its rate limiter on import, so Upstash variables in the shell would send it to
+// real Redis past the fetch mock. vi.hoisted runs before the imports.
+vi.hoisted(() => {
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+});
+
 const env = {
   RESEND_API_KEY: 're_test',
   CONTACT_TO_EMAIL: 'owner@example.com',

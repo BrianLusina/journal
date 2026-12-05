@@ -117,6 +117,8 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
     name,
     'aria-invalid': Boolean(errors[name]),
     'aria-describedby': errors[name] ? `${fieldId(name)}-error` : undefined,
+    // Read-only while sending, so the reset on success can't wipe edits made in the meantime.
+    readOnly: sending,
     className: inputClassName,
   });
   const label = (name: keyof ContactFields, text: string) => (
@@ -158,7 +160,16 @@ export const ContactForm: FC<ContactFormProps> = ({ action, validate, turnstileS
         <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
       {turnstileSiteKey && (
-        <Turnstile key={attempt} siteKey={turnstileSiteKey} onToken={setToken} onError={() => setCheckFailed(true)} />
+        <Turnstile
+          key={attempt}
+          siteKey={turnstileSiteKey}
+          onToken={next => {
+            setToken(next);
+            // Turnstile retries on its own, so a token can follow an error.
+            if (next) setCheckFailed(false);
+          }}
+          onError={() => setCheckFailed(true)}
+        />
       )}
       {checkFailed && (
         <div role="alert" className="space-y-2 text-sm font-medium text-destructive">

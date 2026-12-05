@@ -73,6 +73,18 @@ describe('Turnstile', () => {
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
+  it('reports an error when the script loads without its API', async () => {
+    const onError = vi.fn();
+    render(<Turnstile siteKey="key-1" onToken={() => undefined} onError={onError} />);
+
+    await act(async () => {
+      scripts()[0].dispatchEvent(new Event('load'));
+    });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(scripts()).toHaveLength(0);
+  });
+
   it('removes the widget on unmount', async () => {
     const turnstile = fakeTurnstile();
     const { unmount } = render(<Turnstile siteKey="key-1" onToken={() => undefined} />);

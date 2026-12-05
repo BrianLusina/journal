@@ -70,6 +70,8 @@ export function upstashStore({
       const body = (await answer.json()) as Array<{ result?: unknown }>;
       const count = Array.isArray(body) ? body[0]?.result : undefined;
       if (typeof count !== 'number') throw new Error('Upstash answered without a count');
+      // A count without its expiry would never reset, so the memory count stands in for it instead.
+      if (typeof body[1]?.result !== 'number') throw new Error('Upstash did not set the expiry');
       return count;
     },
   };
