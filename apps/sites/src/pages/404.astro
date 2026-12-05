@@ -1,0 +1,21 @@
+---
+// The shared 404. On a site it has that site's header and footer; on an unknown host there's no site
+// to dress it as, so it links to home in production.
+import { NotFound } from '@brianlusina/ui';
+import Base from '../layouts/Base.astro';
+import Site from '../layouts/Site.astro';
+
+const site = Astro.locals.site?.id;
+---
+
+{
+  site ? (
+    <Site site={site} title="Page not found">
+      <NotFound homeHref="/" />
+    </Site>
+  ) : (
+    <Base title="Page not found" canonical={Astro.url.origin + '/'} noindex={true}>
+      <NotFound homeHref="https://brianlusina.com/" />
+    </Base>
+  )
+}

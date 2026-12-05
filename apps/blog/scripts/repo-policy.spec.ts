@@ -13,12 +13,13 @@ const readApp = (file: string) => readFileSync(path.join(appRoot, file), 'utf8')
 const LOCKFILES = ['bun.lock', 'bun.lockb', 'yarn.lock', 'package-lock.json', 'pnpm-lock.yaml'];
 
 describe('package manager policy', () => {
-  it('commits bun.lock as the only lockfile, at the repository root', () => {
+  it('commits only bun lockfiles: the workspace one at the root, and Sanity Studio\'s', () => {
     const trackedFiles = execSync('git ls-files', { cwd: root, encoding: 'utf8' }).split('\n');
     const lockfiles = trackedFiles.filter(file => LOCKFILES.includes(path.basename(file)));
 
-    // A merge from a branch still on another package manager can bring its lockfile back.
-    expect(lockfiles).toEqual(['bun.lock']);
+    // A merge from a branch still on another package manager can bring its lockfile back. Studio is
+    // outside the workspace (it needs React 19), so it keeps a bun.lock of its own.
+    expect(lockfiles).toEqual(['bun.lock', 'studio/bun.lock']);
   });
 
   it('pins bun in package.json', () => {
@@ -30,7 +31,9 @@ describe('package manager policy', () => {
       match => match[1],
     );
 
-    expect(ecosystems).toEqual(['bun']);
+    // One entry per lockfile (the workspace and Studio), every one on bun.
+    expect(ecosystems.length).toBeGreaterThan(0);
+    expect(new Set(ecosystems)).toEqual(new Set(['bun']));
   });
 });
 
@@ -99,6 +102,25 @@ describe('toolchain left over from Create React App', () => {
   });
 });
 
+// @brianlusina/ui is shared with apps/sites (Astro), which has no React Router. Links go through its
+// LinkProvider instead; the blog binds React Router there.
+describe('@brianlusina/ui', () => {
+  const sourceFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : sourceFiles(full);
+      return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+    });
+
+  it('has no react-router import', () => {
+    const offenders = sourceFiles(path.join(repoRoot, 'packages/ui')).filter(file =>
+      /from\s+['"]react-router/.test(readFileSync(file, 'utf8')),
+    );
+
+    expect(offenders.map(file => path.relative(repoRoot, file))).toEqual([]);
+  });
+});
+
 // The image runs the whole app, api/ included, on the Bun server in server/ (#839).
 describe('Docker image', () => {
   const dockerfile = read('Dockerfile');
@@ -108,6 +130,24 @@ describe('Docker image', () => {
     const images = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(match => match[1]);
 
     expect(images).toEqual([`oven/bun:${bunVersion}-alpine`, `oven/bun:${bunVersion}-alpine`]);
+  });
+
+  // A frozen install only resolves workspace:* dependencies whose package.json is on disk, and the
+  // Dockerfile installs before it copies the rest of the repo.
+  it('copies every workspace package.json before the frozen install', () => {
+    const workspaces = ['apps', 'packages'].flatMap(parent =>
+      readdirSync(path.join(repoRoot, parent), { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && existsSync(path.join(repoRoot, parent, entry.name, 'package.json')))
+        .map(entry => `${parent}/${entry.name}`),
+    );
+    const install = dockerfile.indexOf('RUN bun install --frozen-lockfile');
+
+    expect(workspaces).toContain('packages/cms');
+    for (const workspace of workspaces) {
+      const copy = dockerfile.indexOf(`COPY ${workspace}/package.json ${workspace}/\n`);
+      expect(copy, `Dockerfile must COPY ${workspace}/package.json before the install`).toBeGreaterThan(-1);
+      expect(copy).toBeLessThan(install);
+    }
   });
 
   it('bundles the server and the api/ functions, and runs the server as a non-root user', () => {
