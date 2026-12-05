@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createAnalytics } from '@brianlusina/analytics';
+import { siteAnalytics } from '../analytics';
 import { SiteAnalytics } from './SiteAnalytics';
 
 const analytics = { grant: vi.fn(), pageview: vi.fn(), event: vi.fn(), revoke: vi.fn() };
-vi.mock('@brianlusina/analytics', () => ({ createAnalytics: vi.fn(() => analytics) }));
+vi.mock('../analytics', () => ({ siteAnalytics: vi.fn(() => analytics) }));
 
 let cookie = '';
 beforeEach(() => {
   cookie = '';
-  vi.mocked(createAnalytics).mockClear();
+  vi.mocked(siteAnalytics).mockClear();
   Object.values(analytics).forEach(fn => fn.mockClear());
   Object.defineProperty(document, 'cookie', { configurable: true, get: () => cookie, set: () => undefined });
   window.history.replaceState({}, '', '/projects');
@@ -22,7 +22,7 @@ describe('SiteAnalytics', () => {
   it('creates the analytics for the site and asks for consent', () => {
     render(<SiteAnalytics {...props} />);
 
-    expect(createAnalytics).toHaveBeenCalledWith(props);
+    expect(siteAnalytics).toHaveBeenCalledWith(props);
     expect(screen.getByRole('region', { name: 'Cookie consent' })).toBeInTheDocument();
     expect(analytics.grant).not.toHaveBeenCalled();
   });

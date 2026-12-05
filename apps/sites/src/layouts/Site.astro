@@ -1,10 +1,12 @@
 ---
 // The layout of every page a site serves: canonical URL and indexing come from the resolved site.
 import Analytics from '@vercel/analytics/astro';
+import { CookieSettingsButton, SiteFooter, SiteHeader } from '@brianlusina/ui';
 import Base from './Base.astro';
 import { SiteAnalytics } from '../components/SiteAnalytics';
 import { siteFlags } from '../flags';
 import { registry } from '../sites/current';
+import { contactUrl, siteLinks } from '../sites/links';
 import { canonicalUrl } from '../sites/urls';
 import type { SiteId } from '../sites/registry';
 
@@ -23,10 +25,17 @@ const isProduction = Astro.locals.site?.env === 'production';
 const flags = await siteFlags(site, () => {
   Astro.locals.flagsDegraded = true;
 });
+// Links to the other sites stay in this page's environment: staging links to staging.
+const from = { env: Astro.locals.site?.env ?? 'production', origin: Astro.url.origin };
+const links = siteLinks(from, registry);
 ---
 
 <Base title={title} description={description} canonical={canonicalUrl(site, path, registry)} noindex={Astro.locals.site?.env !== 'production'}>
+  <SiteHeader client:load links={links} current={site} homeHref={links[0].href} />
   <slot />
+  <SiteFooter links={links} current={site} privacyHref="/privacy" contactHref={contactUrl(from, registry)}>
+    {flags.analytics && <CookieSettingsButton client:idle />}
+  </SiteFooter>
   <!-- Cookieless page views; Vercel only collects them in production. -->
   <Analytics />
   {flags.analytics && (

@@ -155,7 +155,7 @@ describe('POST /api/contact', () => {
       to: 'owner@example.com',
       reply_to: 'ada@example.com',
       subject: 'Contact form: Hello',
-      text: 'From: Ada <ada@example.com>\n\nLovely site.',
+      text: 'From: Ada <ada@example.com>\nSite: blog\n\nLovely site.',
     });
   });
 

@@ -1,0 +1,22 @@
+---
+import Site from '../../layouts/Site.astro';
+import { Contact } from '../../components/Contact';
+
+const isProduction = Astro.locals.site?.env === 'production';
+---
+
+<Site site="home" title="Contact" description="Send Brian Lusina a message.">
+  <main class="mx-auto max-w-2xl px-4 py-16">
+    <h1 class="font-serif text-4xl font-bold">Contact</h1>
+    <p class="mt-4 text-muted-foreground">Send a message, and I'll reply to the email address you give.</p>
+    <div class="mt-8">
+      <Contact
+        client:load
+        site="home"
+        isProduction={isProduction}
+        measurementId={import.meta.env.PUBLIC_GA_MEASUREMENT_ID}
+        turnstileSiteKey={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY}
+      />
+    </div>
+  </main>
+</Site>
