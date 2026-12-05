@@ -24,10 +24,13 @@ describe('the Tailwind preset', () => {
     expect(files.endsWith(path.join('src', '**', '*.{ts,tsx}'))).toBe(true);
   });
 
-  // The blog doesn't render the consent banner until it adopts it after cutover, so its CSS must not
-  // gain the banner's classes; apps/sites uses the whole of uiContent.
-  it('offers the blog the same files without the consent banner', () => {
-    expect(uiContentWithoutConsent).toEqual([...uiContent, `!${path.join(__dirname, 'src', 'consent', '**')}`]);
+  // The blog doesn't render the consent banner, the site chrome or the shared contact form until it
+  // adopts them after cutover, so its CSS must not gain their classes; apps/sites uses all of uiContent.
+  it('offers the blog the same files without the consent banner, site chrome and contact form', () => {
+    expect(uiContentWithoutConsent).toEqual([
+      ...uiContent,
+      ...['consent', 'site-chrome', 'contact'].map(folder => `!${path.join(__dirname, 'src', folder, '**')}`),
+    ]);
     expect(uiContent.some(glob => glob.startsWith('!'))).toBe(false);
   });
 });

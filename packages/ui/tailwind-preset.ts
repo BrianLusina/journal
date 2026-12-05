@@ -9,11 +9,14 @@ import tailwindcssAnimate from "tailwindcss-animate";
 export const uiContent = [path.join(__dirname, "src", "**", "*.{ts,tsx}")];
 
 /**
- * uiContent without the consent banner, for the blog: it adopts the banner after cutover, and until
- * then its CSS must not change. (Tailwind applies a `!` pattern to the whole list, so the opt-out has
- * to be its own list rather than something apps/sites adds back.)
+ * uiContent without the consent banner, the site chrome and the shared contact form, for the blog: it
+ * adopts them after cutover, and until then its CSS must not change. (Tailwind applies a `!` pattern
+ * to the whole list, so the opt-out has to be its own list rather than something apps/sites adds back.)
  */
-export const uiContentWithoutConsent = [...uiContent, `!${path.join(__dirname, "src", "consent", "**")}`];
+export const uiContentWithoutConsent = [
+  ...uiContent,
+  ...["consent", "site-chrome", "contact"].map(folder => `!${path.join(__dirname, "src", folder, "**")}`),
+];
 
 /**
  * The design system as a Tailwind preset: the tokens in styles.css mapped onto Tailwind's theme.
