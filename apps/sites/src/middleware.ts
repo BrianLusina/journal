@@ -57,7 +57,9 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
         const cookieDependent = via === 'override' || env !== 'production';
         // Site.astro sets flagsDegraded in its frontmatter, which has run by the time the rewritten
         // response comes back. A page built with fallback flags isn't cached.
-        const cacheable = !cookieDependent && !context.locals.flagsDegraded;
+        // An answer to a form (a POST) is the reader's own, and is never cached.
+        const readOnly = request.method === 'GET' || request.method === 'HEAD';
+        const cacheable = readOnly && !cookieDependent && !context.locals.flagsDegraded;
         return withHeaders(response, {
           'Cache-Control': cacheable ? EDGE_CACHE : NO_STORE,
           ...(cookieDependent ? { Vary: 'Cookie' } : {}),

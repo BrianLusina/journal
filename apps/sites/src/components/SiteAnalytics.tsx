@@ -1,6 +1,6 @@
-import { useMemo, type FC } from 'react';
-import { createAnalytics } from '@brianlusina/analytics';
+import type { FC } from 'react';
 import { ConsentBanner } from '@brianlusina/ui';
+import { siteAnalytics } from '../analytics';
 
 type Props = { site: 'home' | 'folio'; isProduction: boolean; measurementId: string | undefined };
 
@@ -9,7 +9,7 @@ type Props = { site: 'home' | 'folio'; isProduction: boolean; measurementId: str
  * production nothing is sent at all (packages/analytics). Vercel Web Analytics runs separately.
  */
 export const SiteAnalytics: FC<Props> = ({ site, isProduction, measurementId }) => {
-  const analytics = useMemo(() => createAnalytics({ site, isProduction, measurementId }), [site, isProduction, measurementId]);
+  const analytics = siteAnalytics({ site, isProduction, measurementId });
   const grant = () => {
     analytics.grant();
     analytics.pageview(window.location.pathname);

@@ -5,9 +5,14 @@ const registry = loadRegistry({});
 
 const call = async (
   url: string,
-  { cookie = '', vercelEnv = 'production', degraded = false }: { cookie?: string; vercelEnv?: string; degraded?: boolean } = {},
+  {
+    cookie = '',
+    vercelEnv = 'production',
+    degraded = false,
+    method = 'GET',
+  }: { cookie?: string; vercelEnv?: string; degraded?: boolean; method?: string } = {},
 ) => {
-  const request = new Request(url, { headers: cookie ? { cookie } : {} });
+  const request = new Request(url, { method, headers: cookie ? { cookie } : {} });
   const rewrites: string[] = [];
   const cookiesSet: [string, string, Record<string, unknown>][] = [];
   const context = {
@@ -68,6 +73,18 @@ describe('the sites middleware', () => {
     const { response } = await call('https://brianlusina.com/', { degraded: true });
 
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it.each(['POST', 'PUT', 'DELETE'])('never edge-caches an answer to a %s, even in production', async method => {
+    const { response } = await call('https://brianlusina.com/api/contact', { method });
+
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('edge-caches a HEAD like a GET', async () => {
+    const { response } = await call('https://brianlusina.com/', { method: 'HEAD' });
+
+    expect(response.headers.get('Cache-Control')).toBe('s-maxage=300, stale-while-revalidate=86400');
   });
 
   it('serves the override, remembers it in a cookie, and keeps the answer out of every cache', async () => {
