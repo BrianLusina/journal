@@ -16,3 +16,6 @@ export {
   type RateLimitStore,
 } from './src/forms/rateLimit';
 export { verifyTurnstile, TURNSTILE_TIMEOUT_MS } from './src/forms/turnstile';
+export { createContactHandler, createSubscribeHandler, type ContactSite } from './src/contact/contact';
+export { toVercelHandler } from './src/adapters/vercel';
+export { toFetchHandler } from './src/adapters/fetch';

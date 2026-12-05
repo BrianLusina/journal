@@ -34,6 +34,7 @@
     "@brianlusina/analytics": "workspace:*",
     "@brianlusina/cms": "workspace:*",
     "@brianlusina/flags": "workspace:*",
+    "@brianlusina/server": "workspace:*",
     "@brianlusina/ui": "workspace:*",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-dialog": "1.1.15",
