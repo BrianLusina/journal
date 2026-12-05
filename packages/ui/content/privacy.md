@@ -28,7 +28,7 @@ The blog doesn't have the cookie banner yet: it loads Google Analytics (through 
 
 ## Changing your mind
 
-While brianlusina.com and folio.brianlusina.com offer Google Analytics, every page has **Cookie settings** at the bottom, whether you accepted, declined or haven't chosen yet. Choose it to see the banner again. If a site has no **Cookie settings** button, it doesn't offer Google Analytics at the moment, so nothing is sent to Google. Declining after you accepted stops Google Analytics and removes its cookies.
+While brianlusina.com and folio.brianlusina.com offer Google Analytics, every page has **Cookie settings** at the bottom, whether you accepted, declined or haven't chosen yet. Choose it to see the banner again. If brianlusina.com or folio.brianlusina.com has no **Cookie settings** button, it doesn't offer Google Analytics at the moment, so nothing is sent to Google. The blog is different, as described above. Declining after you accepted stops Google Analytics and removes its cookies.
 
 ## The contact form
 
