@@ -4,9 +4,11 @@ import { POST } from './contact';
 
 // The route builds its rate limiter on import, so Upstash variables in the shell would send it to
 // real Redis past the fetch mock. vi.hoisted runs before the imports.
-vi.hoisted(() => {
+const upstash = vi.hoisted(() => {
+  const saved = { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN };
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  return saved;
 });
 
 const env = {
@@ -34,6 +36,8 @@ beforeEach(() => {
 
 afterAll(() => {
   process.env = originalEnv;
+  if (upstash.url !== undefined) process.env.UPSTASH_REDIS_REST_URL = upstash.url;
+  if (upstash.token !== undefined) process.env.UPSTASH_REDIS_REST_TOKEN = upstash.token;
 });
 
 describe('POST /api/contact on home', () => {
