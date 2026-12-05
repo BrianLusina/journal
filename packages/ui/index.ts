@@ -23,3 +23,10 @@ export { SiteFooter, type SiteFooterProps } from './src/site-chrome/SiteFooter';
 export { CookieSettingsButton } from './src/site-chrome/CookieSettingsButton';
 export { NotFound } from './src/site-chrome/NotFound';
 export type { SiteNavLink } from './src/site-chrome/types';
+export {
+  ContactForm,
+  type ContactFields,
+  type ContactFormProps,
+  type ContactOutcome,
+} from './src/contact/ContactForm';
+export { Turnstile } from './src/contact/Turnstile';
