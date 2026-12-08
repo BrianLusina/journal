@@ -1,6 +1,6 @@
 # Portfolio write-ups
 
-A repository shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page.
+A repository shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page. The folio's project list and pages arrive in P11 of the [sites roadmap](../superpowers/plans/2026-11-12-sites-roadmap.md); until then, opting in only gets the file checked.
 
 ## Opting a repo in
 

@@ -247,7 +247,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 - [ ] **Step 4: Write `.github/workflows/portfolio.yml`.** It has one job, `check`, on `ubuntu-latest`:
   1. `actions/checkout@v4` of the caller repo into `project/`.
-  2. `actions/checkout@v4` of `BrianLusina/journal` at `${{ job.workflow_sha || github.sha }}` into `journal/`, so a caller pinned to a ref gets that ref's schema and script. The `github.sha` fallback is for `act`, which may not set the newer `job` context; on GitHub, `job.workflow_sha` is always set.
+  2. `actions/checkout@v4` of `BrianLusina/journal` at `${{ job.workflow_sha }}` into `journal/`, so a caller pinned to a ref gets that ref's schema and script. There is no `github.sha` fallback, since that names the caller's commit, not this repo's. If `job.workflow_sha` is empty (`act` may not set the newer `job` context), checkout uses this repo's default branch and a step warns; on GitHub it is always set.
      - `job.workflow_sha` is the commit of the workflow that defines this job (GitHub changelog, August 2026). `github.workflow_sha` would name the caller's own commit.
      - If actionlint 1.7.7 doesn't know `job.workflow_sha` yet, use the newest actionlint release that does. If none does, add a `# actionlint` ignore comment that names this line, and say why.
   3. `oven-sh/setup-bun@v2` with `bun-version: 1.3.14`.
@@ -663,7 +663,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 - `draft` is `false`.
 - `cover` is a `sanity` locator with its dimensions; `alt` falls back to the title.
 - `bodyHtml` is `renderMarkdown(toMarkdown(body), …)`. Links pass unchanged, relative ones become text, and images become `sanity` refs.
-- A document whose fields fail `validatePortfolioFrontmatter` (the `title`…`draft` fields, with `undefined` fields omitted) is left out and reported as `` `sanity:${_id}: ${errors[0]}` ``.
+- A document whose fields fail `validatePortfolioFrontmatter` (the `title`…`draft` fields except `cover`, with `undefined` fields omitted) is left out and reported as `` `sanity:${_id}: ${errors[0]}` ``.
 - The query is `*[_type == "project" && defined(slug.current)]`, `published` perspective; `preview` is ignored (ruling 9).
 
 - [ ] **Step 1: Write the failing tests.**
@@ -756,7 +756,7 @@ docs/portfolio/{README.md,template.portfolio.md}
   ```ts
   export const CACHE_TAGS = { posts: 'posts', projects: 'projects' } as const;
   export type RevalidatePayload =
-    | { source: 'sanity' | 'contentful'; type: string; slug?: string }
+    | { source: 'sanity' | 'contentful'; type: string; slug?: string | null }
     | { source: 'github'; repo: string };
   export function cacheTagsFor(payload: RevalidatePayload): string[];
   export function createRevalidateHandler(options: { secret: string | undefined; invalidate: (tags: string[]) => Promise<void> }): (request: FormRequest) => Promise<FormResponse>;
@@ -773,7 +773,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 **The payload schema (Zod):**
 - `type`: 1–100 characters.
-- `slug`: optional, ≤ 200 characters.
+- `slug`: optional or `null` (an `author` has no slug, so the webhook projection sends `null`), ≤ 200 characters.
 - `repo`: `^[A-Za-z0-9._-]{1,100}$`.
 
 **Responses:** every one carries `Cache-Control: private, no-store`.

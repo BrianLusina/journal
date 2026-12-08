@@ -17,6 +17,10 @@ on:
         description: Checks staleness as of this date (YYYY-MM-DD) instead of today. For tests only.
         type: string
         default: ''
+      revalidate:
+        description: Tell the sites after a push to the default branch. Off for this repo's self-test.
+        type: boolean
+        default: true
     secrets:
       PORTFOLIO_REVALIDATE_SECRET:
         required: false
@@ -64,7 +68,7 @@ jobs:
         run: bun journal/packages/cms/scripts/check-portfolio.ts "$FILE" ${TODAY:+--today "$TODAY"}
 
       - name: Tell the sites
-        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: inputs.revalidate && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           SECRET: ${{ secrets.PORTFOLIO_REVALIDATE_SECRET }}
           REPO: ${{ github.event.repository.name }}

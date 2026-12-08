@@ -5,13 +5,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { checkPortfolio } from '../src/projects/check';
 
 const [file, flag, value] = process.argv.slice(2);
-if (!file || (flag !== undefined && (flag !== '--today' || !/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')))) {
+const today = value ? new Date(`${value}T00:00:00Z`) : new Date();
+// A real calendar date only: 2026-02-31 would otherwise roll over to March.
+const validToday =
+  flag === undefined ||
+  (flag === '--today' && !isNaN(today.getTime()) && today.toISOString().slice(0, 10) === value);
+if (!file || !validToday) {
   console.error('Usage: check-portfolio.ts <file> [--today YYYY-MM-DD]');
   process.exit(2);
 }
 
-const today = value ? new Date(`${value}T00:00:00Z`) : new Date();
 const problems = checkPortfolio(existsSync(file) ? readFileSync(file, 'utf8') : null, today);
-problems.forEach(problem => console.log(`::error file=${file}::${problem}`));
+problems.forEach((problem) => console.log(`::error file=${file}::${problem}`));
 if (problems.length === 0) console.log(`${file} passes`);
 process.exit(problems.length === 0 ? 0 : 1);

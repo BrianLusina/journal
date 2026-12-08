@@ -35,6 +35,8 @@ jobs:
     with:
       file: docs/portfolio/template.portfolio.md
       today: '2026-12-01'
+      # develop is this repo's default branch: a push there must not call production.
+      revalidate: false
 
   fail-and-stale:
     name: Invalid and stale files fail

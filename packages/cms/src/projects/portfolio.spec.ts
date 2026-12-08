@@ -33,6 +33,11 @@ describe('parsePortfolioFile', () => {
     expect(parsePortfolioFile('\uFEFF' + fixture('minimal.portfolio.md').replace(/\n/g, '\r\n')).ok).toBe(true);
   });
 
+  it('ends the frontmatter only at a --- on its own line', () => {
+    const result = parsePortfolioFile(withKey('tagline', 'Built with care ---'));
+    expect(result).toMatchObject({ ok: true, value: { frontmatter: { tagline: 'Built with care ---' } } });
+  });
+
   it.each([
     ['no frontmatter', '# Title only', /frontmatter/],
     ['no closing ---', '---\ntitle: x\n', /frontmatter/],

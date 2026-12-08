@@ -56,12 +56,12 @@ export function validatePortfolioFrontmatter(data: unknown): Validation<Portfoli
  */
 export function parsePortfolioFile(text: string): Validation<PortfolioFile> {
   const normalised = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  const match = /^---\n([\s\S]*?)\n?---(?:\n|$)([\s\S]*)$/.exec(normalised);
+  const match = /^---\n(?:([\s\S]*?)\n)?---(?:\n|$)([\s\S]*)$/.exec(normalised);
   if (!match) return { ok: false, errors: ['The file must start with frontmatter between two --- lines'] };
 
   let data: unknown;
   try {
-    data = parse(match[1]);
+    data = parse(match[1] ?? '');
   } catch (error) {
     return { ok: false, errors: [`The frontmatter is not valid YAML: ${(error as Error).message.split('\n')[0]}`] };
   }
