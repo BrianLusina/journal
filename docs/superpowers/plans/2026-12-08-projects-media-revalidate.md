@@ -30,7 +30,10 @@ Two PRs, in order. Each leaves `develop` working:
 3. **Sanity and Contentful images stay on their own CDNs,** behind the same `imageUrl` helper. Spec §6.3 leaves this to the builder. It saves Cloudinary credits.
 4. **`ImageRef.width` and `height` are optional.** GitHub images have no known size without downloading them. Sanity supplies dimensions.
 5. **`kind` is a closed enum:** `oss`, `work`, `library`, `tool`, `mobile`. Folio filters need known values, and adding a kind is a schema change.
-6. **No `act`.** The reusable workflow keeps all its logic in a unit-tested script. A self-test workflow in this repo calls it for the pass case and runs the script on the fail and stale fixtures. Only the revalidate step is untested in CI; Task 9 has its manual check.
+6. **`act` for local runs, CI for the gate.**
+   - The reusable workflow keeps all its logic in a unit-tested script.
+   - A self-test workflow in this repo calls it for the pass case and runs the script on the fail and stale fixtures. Only the revalidate step is untested in CI; Task 9 has its manual check.
+   - `act` (Brian's request, 2026-12-08) runs the same self-test locally: a checked-in `.actrc`, a root script and docs. It is a developer convenience, not a CI step, because it needs Docker.
 7. **Logging goes to `console` (Vercel logs), not Sentry,** because `apps/sites` has no Sentry until P12 (#941).
 8. **Mermaid blocks render as code.**
 9. **Draft preview:** the GitHub source honours `{ preview: true }` (it shows `draft: true` files). Sanity drafts come with P13's draft preview, since the Sanity client forces the `published` perspective.
@@ -205,7 +208,8 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 **Files:**
 - Create: `packages/cms/src/projects/check.ts`, `packages/cms/src/projects/check.spec.ts`, `packages/cms/scripts/check-portfolio.ts`, `docs/portfolio/template.portfolio.md`, `docs/portfolio/README.md`, `.github/workflows/portfolio.yml`, `.github/workflows/portfolio-selftest.yml`, `packages/cms/src/projects/__fixtures__/stale.portfolio.md`, `packages/cms/src/projects/__fixtures__/invalid.portfolio.md`
-- Modify: `packages/cms/projects.ts` (export `checkPortfolio`)
+- Create: `.actrc`
+- Modify: `packages/cms/projects.ts` (export `checkPortfolio`), `package.json` (root script `act:portfolio`), `docs/ARCHITECTURE.md` (a "Testing workflows locally" paragraph)
 
 **Interfaces:**
 - Consumes: `parsePortfolioFile` and `isStale` (Task 1).
@@ -243,7 +247,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 - [ ] **Step 4: Write `.github/workflows/portfolio.yml`.** It has one job, `check`, on `ubuntu-latest`:
   1. `actions/checkout@v4` of the caller repo into `project/`.
-  2. `actions/checkout@v4` of `BrianLusina/journal` at `${{ job.workflow_sha }}` into `journal/`, so a caller pinned to a ref gets that ref's schema and script.
+  2. `actions/checkout@v4` of `BrianLusina/journal` at `${{ job.workflow_sha || github.sha }}` into `journal/`, so a caller pinned to a ref gets that ref's schema and script. The `github.sha` fallback is for `act`, which may not set the newer `job` context; on GitHub, `job.workflow_sha` is always set.
      - `job.workflow_sha` is the commit of the workflow that defines this job (GitHub changelog, August 2026). `github.workflow_sha` would name the caller's own commit.
      - If actionlint 1.7.7 doesn't know `job.workflow_sha` yet, use the newest actionlint release that does. If none does, add a `# actionlint` ignore comment that names this line, and say why.
   3. `oven-sh/setup-bun@v2` with `bun-version: 1.3.14`.
@@ -264,6 +268,14 @@ docs/portfolio/{README.md,template.portfolio.md}
     - install as in step 4;
     - run `! bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/invalid.portfolio.md`;
     - run `! bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/stale.portfolio.md --today 2026-12-08`.
+
+- [ ] **Step 5b: Add `act` for local runs.**
+  - `.actrc` contains `-P ubuntu-latest=catthehacker/ubuntu:act-latest` and `--container-architecture linux/amd64`.
+  - The root `package.json` gets `"act:portfolio": "act pull_request -W .github/workflows/portfolio-selftest.yml"`.
+  - `docs/ARCHITECTURE.md` gets a "Testing workflows locally" paragraph:
+    - install `act` (`brew install act`, or `gh extension install nektos/gh-act`) and run Docker;
+    - run `bun run act:portfolio`, or `act -W <workflow> -j <job>` for one job;
+    - `act` doesn't run jobs exactly as GitHub does (no `job` context fields it doesn't know, no secrets unless passed with `--secret`), so CI stays the gate.
 
 - [ ] **Step 6: Write `docs/portfolio/README.md`.** It covers:
   - **Opting a repo in:**
@@ -308,9 +320,11 @@ docs/portfolio/{README.md,template.portfolio.md}
   - the stale run prints the `::error` line, then `1`;
   - actionlint prints no findings. The `pass` job in CI is what proves the schema checkout at `job.workflow_sha` works.
 
+  Then, where Docker and `act` are available, run `bun run act:portfolio`. Expected: the `pass` and `fail-and-stale` jobs succeed. Record the result, or why it couldn't run, in the ledger.
+
 - [ ] **Step 8: Commit, then open PR A.**
   ```bash
-  git add packages/cms docs/portfolio .github/workflows/portfolio.yml .github/workflows/portfolio-selftest.yml
+  git add packages/cms docs/portfolio docs/ARCHITECTURE.md .github/workflows/portfolio.yml .github/workflows/portfolio-selftest.yml .actrc package.json
   git commit -m "feat(cms): add the portfolio template, check script and reusable workflow"
   ```
   The `portfolio-selftest` checks must pass on the PR.
