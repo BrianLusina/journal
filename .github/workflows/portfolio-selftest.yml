@@ -1,0 +1,51 @@
+# Runs the reusable portfolio workflow on this repo's own fixtures, so a change to it, the schema or
+# the check script is tested before project repos pick it up. Locally: bun run act:portfolio.
+name: Portfolio self-test
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/portfolio*.yml
+      - packages/cms/**
+      - docs/portfolio/**
+  push:
+    branches: [develop]
+    paths:
+      - .github/workflows/portfolio*.yml
+      - packages/cms/**
+      - docs/portfolio/**
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint the workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color .github/workflows/portfolio.yml .github/workflows/portfolio-selftest.yml
+
+  pass:
+    name: A valid file passes
+    uses: ./.github/workflows/portfolio.yml
+    with:
+      file: docs/portfolio/template.portfolio.md
+      today: '2026-12-01'
+
+  fail-and-stale:
+    name: Invalid and stale files fail
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile --filter @brianlusina/cms
+      - name: An invalid file fails
+        run: '! bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/invalid.portfolio.md'
+      - name: A stale file fails
+        run: '! bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/stale.portfolio.md --today 2026-12-08'

@@ -1,4 +1,5 @@
 // Server-only: project sources, rendering and the .portfolio.md contract. The blog never imports this entry.
+export { checkPortfolio } from './src/projects/check';
 export {
   isStale,
   parsePortfolioFile,
