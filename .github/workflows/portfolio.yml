@@ -1,0 +1,85 @@
+# Checks a project repo's .portfolio.md, and tells the sites when it changes. Project repos call it
+# (see docs/portfolio/README.md); it isn't triggered in this repo except by portfolio-selftest.yml.
+name: Portfolio
+
+on:
+  workflow_call:
+    inputs:
+      file:
+        description: The file to check, from the caller repo's root.
+        type: string
+        default: .portfolio.md
+      revalidate-url:
+        description: The sites' revalidate endpoint.
+        type: string
+        default: https://brianlusina.com/api/revalidate
+      today:
+        description: Checks staleness as of this date (YYYY-MM-DD) instead of today. For tests only.
+        type: string
+        default: ''
+      revalidate:
+        description: Tell the sites after a push to the default branch. Off for this repo's self-test.
+        type: boolean
+        default: true
+    secrets:
+      PORTFOLIO_REVALIDATE_SECRET:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check .portfolio.md
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+        with:
+          path: project
+
+      # The schema and script at the ref the caller pinned: job.workflow_sha is this workflow's own
+      # commit, where github.sha would be the caller's. If it's ever empty (act may not set it),
+      # checkout falls back to this repo's default branch, and the run says so.
+      - name: Check out the schema
+        uses: actions/checkout@v4
+        with:
+          repository: BrianLusina/journal
+          ref: ${{ job.workflow_sha }}
+          path: journal
+
+      - name: Warn when the schema is not pinned
+        if: job.workflow_sha == ''
+        run: echo "::warning::job.workflow_sha is empty, so the schema was checked out at BrianLusina/journal's default branch"
+
+      - name: Use Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: journal/package.json
+
+      - name: Install the checker
+        working-directory: journal
+        run: bun install --frozen-lockfile --filter @brianlusina/cms
+
+      - name: Check
+        env:
+          FILE: project/${{ inputs.file }}
+          TODAY: ${{ inputs.today }}
+        run: bun journal/packages/cms/scripts/check-portfolio.ts "$FILE" ${TODAY:+--today "$TODAY"}
+
+      - name: Tell the sites
+        if: inputs.revalidate && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          SECRET: ${{ secrets.PORTFOLIO_REVALIDATE_SECRET }}
+          REPO: ${{ github.event.repository.name }}
+          URL: ${{ inputs.revalidate-url }}
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "::error::PORTFOLIO_REVALIDATE_SECRET is not set, so the sites were not told about this change"
+            exit 1
+          fi
+          curl -fsS --retry 3 --max-time 20 -X POST \
+            -H "Authorization: Bearer $SECRET" \
+            -H 'Content-Type: application/json' \
+            -d "{\"source\":\"github\",\"repo\":\"$REPO\"}" \
+            "$URL"
