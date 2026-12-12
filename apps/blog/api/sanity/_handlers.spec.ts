@@ -37,6 +37,7 @@ describe('Sanity API routes', () => {
 
       expect(sanitySource.getPosts).toHaveBeenCalledWith({ limit: 1, cursor: '2', category: 'Travel', tag: 'Framework' });
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({ results: [post('p1')], nextCursor: '4' });
     });
@@ -90,6 +91,7 @@ describe('Sanity API routes', () => {
 
       expect(sanitySource.getPostBySlug).toHaveBeenCalledWith('hello');
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.json).toHaveBeenCalledWith({ post: found });
     });
 
