@@ -36,7 +36,8 @@ const encodePath = (path: string) => path.split('/').map(encodeURIComponent).joi
 
 function isGithubHost(url: string): boolean {
   try {
-    const host = new URL(url.startsWith('//') ? `https:${url}` : url).hostname.toLowerCase();
+    // A fully qualified name (`github.com.`) is the same host to a browser.
+    const host = new URL(url.startsWith('//') ? `https:${url}` : url).hostname.toLowerCase().replace(/\.$/, '');
     return ['github.com', 'githubusercontent.com'].some(base => host === base || host.endsWith(`.${base}`));
   } catch {
     return true;

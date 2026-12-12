@@ -75,6 +75,14 @@ describe('loadProjects', () => {
     expect(errors.map(e => e.message)).toEqual(['Duplicate project slug "foo": sanity:foo left out']);
   });
 
+  it('treats slugs that differ only in case as a clash', async () => {
+    const github = adapter('github', [project({ title: 'Foo', slug: 'foo' })]);
+    const sanity = adapter('sanity', [project({ title: 'Foo', source: 'sanity', slug: 'Foo' })]);
+    const { items, errors } = await loadProjects([github, sanity]);
+    expect(items.map(p => p.id)).toEqual(['github:Foo']);
+    expect(errors.map(e => e.message)).toEqual(['Duplicate project slug "Foo": sanity:Foo left out']);
+  });
+
   it("merges every source's projects and errors, and passes preview on", async () => {
     const github = adapter('github', [project({ title: 'A' })], [new Error('a: broken')]);
     const sanity = adapter('sanity', [project({ title: 'B', source: 'sanity' })]);

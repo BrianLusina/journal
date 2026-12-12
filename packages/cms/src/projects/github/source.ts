@@ -106,6 +106,11 @@ export function createGithubProjectSource(deps: {
           errors.push(new Error(`${repo.name}: .portfolio.md not found`));
           continue;
         }
+        // GitHub answers null text for a file it treats as binary, and no text for a directory.
+        if (typeof repo.portfolio.text !== 'string') {
+          errors.push(new Error(`${repo.name}: .portfolio.md is not a text file`));
+          continue;
+        }
         const parsed = parsePortfolioFile(repo.portfolio.text);
         if (!parsed.ok) {
           errors.push(new Error(`${repo.name}: ${parsed.errors[0]}`));

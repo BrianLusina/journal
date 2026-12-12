@@ -137,6 +137,17 @@ describe('createGithubProjectSource', () => {
     expect(errors.map(e => e.message)).toContain('no-file: .portfolio.md not found');
   });
 
+  it.each([
+    ['binary', { text: null }],
+    ['a directory', {}],
+  ])('reports a .portfolio.md that is %s, and lists the rest', async (_, portfolio) => {
+    const listing = fixture('listing') as { data: { viewer: { repositories: { nodes: Array<Record<string, unknown>> } } } };
+    listing.data.viewer.repositories.nodes.find(n => n.name === 'broken')!.portfolio = portfolio;
+    const { items, errors } = await list(fakeFetch(listing));
+    expect(items.map(p => p.slug)).toEqual(['journal', 'private-app']);
+    expect(errors.map(e => e.message)).toContain('broken: .portfolio.md is not a text file');
+  });
+
   it('reports an invalid file, and lists the rest', async () => {
     const { errors } = await list(fakeFetch(fixture('listing')));
     expect(errors.map(e => e.message)).toContainEqual(expect.stringMatching(/^broken: \/kind must be equal/));

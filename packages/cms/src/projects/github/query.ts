@@ -24,7 +24,8 @@ export type ListedRepo = {
   pushedAt: string | null;
   defaultBranchRef: { target: { oid: string } | null } | null;
   repositoryTopics: { nodes: Array<{ topic: { name: string } }> };
-  portfolio: { text: string } | null;
+  /** `text` is null for a file GitHub treats as binary, and absent when the path is a directory. */
+  portfolio: { text?: string | null } | null;
 };
 
 export type ListingPage = {

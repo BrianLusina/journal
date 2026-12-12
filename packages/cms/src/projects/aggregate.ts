@@ -36,11 +36,13 @@ export async function loadProjects(adapters: ProjectAdapter[], options: { previe
     }
     errors.push(...result.value.errors);
     for (const project of result.value.items) {
-      if (seen.has(project.slug)) {
+      // Case-insensitively: a URL that differs only in case is the same page to a reader.
+      const key = project.slug.toLowerCase();
+      if (seen.has(key)) {
         errors.push(new Error(`Duplicate project slug "${project.slug}": ${project.id} left out`));
         continue;
       }
-      seen.add(project.slug);
+      seen.add(key);
       items.push(project);
     }
   }
