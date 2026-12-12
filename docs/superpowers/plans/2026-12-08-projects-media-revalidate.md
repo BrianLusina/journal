@@ -6,7 +6,7 @@
 
 **Architecture:**
 - **The `.portfolio.md` contract** is a JSON Schema in `packages/cms`. One parser validates it in three places: the GitHub source, the Sanity source and the reusable CI workflow.
-- **Project sources** live behind a new entry, `@brianlusina/cms/projects`, so the blog's functions never load them. Each source renders its Markdown to sanitised HTML with markdown-it and sanitize-html. The cms CommonJS guard rules out the unified/remark stack.
+- **Project sources** live behind a new entry, `@brianlusina/cms/projects`, so the blog's functions never load them. Each source renders its Markdown to sanitised HTML with markdown-it and sanitize-html. The cms CommonJS guard rules out the unified/remark stack. (sanitize-html is ES-only from 2.17.6, so the guard exempts the projects-only dependencies and instead checks they're imported only under `src/projects`, and that the blog never imports the projects entry.)
 - **`packages/media`** builds Cloudinary delivery URLs from an `ImageRef`, and ingests private-repo images under content-hashed ids.
 - **Freshness:** responses carry Vercel cache tags. A shared revalidate handler, mounted in each Vercel project, maps a webhook payload to tags and calls `invalidateByTag`.
 
