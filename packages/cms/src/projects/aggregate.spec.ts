@@ -1,0 +1,118 @@
+import { createGithubProjectSource } from './github/source';
+import { loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
+import type { ProjectAdapter, ProjectSource, UnifiedProject } from './types';
+
+vi.mock('./github/source', async importOriginal => {
+  const actual = await importOriginal<typeof import('./github/source')>();
+  return { ...actual, createGithubProjectSource: vi.fn(actual.createGithubProjectSource) };
+});
+
+function project(fields: Partial<UnifiedProject> & { title: string }): UnifiedProject {
+  const source = fields.source ?? 'github';
+  const slug = fields.slug ?? fields.title.toLowerCase();
+  return {
+    id: `${source}:${fields.title}`,
+    source,
+    slug,
+    tagline: '',
+    summary: '',
+    kind: 'oss',
+    status: 'live',
+    stack: ['Go'],
+    year: 2024,
+    lastReviewed: '2026-01-01',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    featured: false,
+    draft: false,
+    links: {},
+    bodyHtml: '',
+    ...fields,
+  };
+}
+
+const adapter = (source: ProjectSource, items: UnifiedProject[], errors: Error[] = []): ProjectAdapter => ({
+  source,
+  getProjects: vi.fn(async () => ({ items, errors })),
+});
+const failing = (source: ProjectSource, message: string): ProjectAdapter => ({
+  source,
+  getProjects: vi.fn(async () => Promise.reject(new Error(message))),
+});
+
+describe('sortProjects', () => {
+  it('puts featured first, then by order, then newest, then by title', () => {
+    const projects = [
+      project({ title: 'Old' }),
+      project({ title: 'Ordered second', order: 2 }),
+      project({ title: 'Beta', updatedAt: '2026-06-01T00:00:00.000Z' }),
+      project({ title: 'Featured', featured: true }),
+      project({ title: 'Alpha', updatedAt: '2026-06-01T00:00:00.000Z' }),
+      project({ title: 'Ordered first', order: 1 }),
+    ];
+    expect(sortProjects(projects).map(p => p.title)).toEqual([
+      'Featured',
+      'Ordered first',
+      'Ordered second',
+      'Alpha',
+      'Beta',
+      'Old',
+    ]);
+  });
+
+  it('leaves its input alone', () => {
+    const projects = [project({ title: 'B' }), project({ title: 'A' })];
+    sortProjects(projects);
+    expect(projects.map(p => p.title)).toEqual(['B', 'A']);
+  });
+});
+
+describe('loadProjects', () => {
+  it('keeps the first project for a slug and reports the other', async () => {
+    const github = adapter('github', [project({ title: 'Foo', slug: 'foo' })]);
+    const sanity = adapter('sanity', [project({ title: 'foo', source: 'sanity', slug: 'foo' })]);
+    const { items, errors } = await loadProjects([github, sanity]);
+    expect(items.map(p => p.id)).toEqual(['github:Foo']);
+    expect(errors.map(e => e.message)).toEqual(['Duplicate project slug "foo": sanity:foo left out']);
+  });
+
+  it("merges every source's projects and errors, and passes preview on", async () => {
+    const github = adapter('github', [project({ title: 'A' })], [new Error('a: broken')]);
+    const sanity = adapter('sanity', [project({ title: 'B', source: 'sanity' })]);
+    const { items, errors } = await loadProjects([github, sanity], { preview: true });
+    expect(items.map(p => p.title)).toEqual(['A', 'B']);
+    expect(errors.map(e => e.message)).toEqual(['a: broken']);
+    expect(github.getProjects).toHaveBeenCalledWith({ preview: true });
+  });
+
+  it('leaves out a failing source and reports it', async () => {
+    const { items, errors } = await loadProjects([failing('github', 'rate limited'), adapter('sanity', [project({ title: 'B' })])]);
+    expect(items.map(p => p.title)).toEqual(['B']);
+    expect(errors.map(e => e.message)).toEqual(['rate limited']);
+  });
+
+  it('rejects when every source fails', async () =>
+    expect(loadProjects([failing('github', 'first'), failing('sanity', 'second')])).rejects.toThrow('first'));
+
+  it('lists nothing without sources', async () => expect(loadProjects([])).resolves.toEqual({ items: [], errors: [] }));
+});
+
+describe('projectSourcesFromEnv', () => {
+  const CLOUDINARY = { CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's' };
+  const SANITY = { SANITY_PROJECT_ID: 'proj', SANITY_API_TOKEN: 't' };
+  const sources = (env: Record<string, string>) => {
+    for (const [name, value] of Object.entries({ SANITY_PROJECT_ID: '', SANITY_API_TOKEN: '', ...env })) vi.stubEnv(name, value);
+    return projectSourcesFromEnv(env).map(a => a.source);
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('builds GitHub with ingest, then Sanity, from the environment', () => {
+    expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh', ...CLOUDINARY, ...SANITY })).toEqual(['github', 'sanity']);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh', cloudName: 'demo', ingest: expect.any(Function) });
+
+    expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh' })).toEqual(['github']);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh' });
+
+    expect(sources({ ...CLOUDINARY, ...SANITY })).toEqual(['sanity']);
+    expect(sources({})).toEqual([]);
+  });
+});

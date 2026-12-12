@@ -69,5 +69,4 @@ describe('sanityProjectSource', () => {
     fetchMock.mockResolvedValue(new Response('', { status: 500 }));
     await expect(sanityProjectSource.getProjects()).rejects.toThrow('Sanity query failed: 500');
   });
-
 });

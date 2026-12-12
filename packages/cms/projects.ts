@@ -1,4 +1,5 @@
 // Server-only: project sources, rendering and the .portfolio.md contract. The blog never imports this entry.
+export { loadProjects, projectSourcesFromEnv, sortProjects } from './src/projects/aggregate';
 export { checkPortfolio } from './src/projects/check';
 export {
   createGithubProjectSource,

@@ -1,0 +1,67 @@
+import { cloudinaryFromEnv, createIngest } from '@brianlusina/media/server';
+import { isSanityConfigured } from '../sanity/client';
+import { createGithubProjectSource, githubTokenFromEnv } from './github/source';
+import { sanityProjectSource } from './sanity/source';
+import type { ProjectAdapter, ProjectList, UnifiedProject } from './types';
+
+/** Featured first; then those with an `order`, lowest first; then newest; then by title. */
+export function sortProjects(projects: UnifiedProject[]): UnifiedProject[] {
+  return [...projects].sort(
+    (a, b) =>
+      Number(b.featured) - Number(a.featured) ||
+      (a.order ?? Infinity) - (b.order ?? Infinity) ||
+      b.updatedAt.localeCompare(a.updatedAt) ||
+      a.title.localeCompare(b.title),
+  );
+}
+
+const asError = (reason: unknown) => (reason instanceof Error ? reason : new Error(String(reason)));
+
+/**
+ * Every source's projects, sorted. A slug taken by an earlier source wins; the later project is
+ * reported and left out. A failing source is reported; only when every source fails does this reject.
+ */
+export async function loadProjects(adapters: ProjectAdapter[], options: { preview?: boolean } = {}): Promise<ProjectList> {
+  const results = await Promise.allSettled(adapters.map(adapter => adapter.getProjects(options)));
+  const failures = results.flatMap(r => (r.status === 'rejected' ? [asError(r.reason)] : []));
+  if (adapters.length && failures.length === adapters.length) throw failures[0];
+
+  const items: UnifiedProject[] = [];
+  const errors: Error[] = [];
+  const seen = new Set<string>();
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      errors.push(asError(result.reason));
+      continue;
+    }
+    errors.push(...result.value.errors);
+    for (const project of result.value.items) {
+      if (seen.has(project.slug)) {
+        errors.push(new Error(`Duplicate project slug "${project.slug}": ${project.id} left out`));
+        continue;
+      }
+      seen.add(project.slug);
+      items.push(project);
+    }
+  }
+  return { items: sortProjects(items), errors };
+}
+
+/**
+ * The configured sources, in priority order: GitHub when GITHUB_PORTFOLIO_TOKEN is set (ingesting
+ * private images when Cloudinary is), then Sanity when configured (its client reads process.env).
+ */
+export function projectSourcesFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter[] {
+  const adapters: ProjectAdapter[] = [];
+  const token = githubTokenFromEnv(env);
+  if (token) {
+    const cloudinary = cloudinaryFromEnv(env);
+    adapters.push(
+      createGithubProjectSource(
+        cloudinary ? { token, cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) } : { token },
+      ),
+    );
+  }
+  if (isSanityConfigured()) adapters.push(sanityProjectSource);
+  return adapters;
+}
