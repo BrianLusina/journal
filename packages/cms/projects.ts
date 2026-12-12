@@ -6,6 +6,7 @@ export {
   GITHUB_OWNER,
   PORTFOLIO_TOPIC,
 } from './src/projects/github/source';
+export { sanityProjectSource } from './src/projects/sanity/source';
 export { BODY_IMAGE_WIDTH, collectImageSources, renderMarkdown, type Resolver } from './src/projects/render';
 export type { ProjectAdapter, ProjectList, ProjectSource, UnifiedProject } from './src/projects/types';
 export {

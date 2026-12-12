@@ -1,0 +1,57 @@
+[
+  {
+    "_id": "p1",
+    "title": "Ledger",
+    "slug": "ledger",
+    "tagline": "Double-entry bookkeeping for one",
+    "summary": "A small ledger that keeps personal books honest.",
+    "kind": "work",
+    "status": "live",
+    "stack": ["Go", "Postgres"],
+    "year": 2023,
+    "lastReviewed": "2026-11-01",
+    "featured": true,
+    "order": 2,
+    "links": { "live": "https://ledger.example.com", "docs": null },
+    "cover": {
+      "alt": null,
+      "url": "https://cdn.sanity.io/images/proj/production/cover-1600x900.png",
+      "dimensions": { "width": 1600, "height": 900 }
+    },
+    "body": [
+      { "_type": "block", "_key": "h", "style": "h2", "markDefs": [], "children": [{ "_type": "span", "_key": "s1", "text": "How it works", "marks": [] }] },
+      {
+        "_type": "block",
+        "_key": "p",
+        "style": "normal",
+        "markDefs": [
+          { "_type": "link", "_key": "l1", "href": "https://example.com/spec" },
+          { "_type": "link", "_key": "l2", "href": "docs/setup.md" }
+        ],
+        "children": [
+          { "_type": "span", "_key": "s2", "text": "the spec", "marks": ["l1"] },
+          { "_type": "span", "_key": "s3", "text": " and ", "marks": [] },
+          { "_type": "span", "_key": "s4", "text": "the setup", "marks": ["l2"] }
+        ]
+      },
+      { "_type": "image", "_key": "i", "alt": "Diagram", "url": "https://cdn.sanity.io/images/proj/production/diagram-800x600.png" }
+    ]
+  },
+  {
+    "_id": "p2",
+    "title": "Broken",
+    "slug": "broken",
+    "tagline": "Has a kind the schema doesn't know",
+    "summary": "Left out and reported.",
+    "kind": "website",
+    "status": "live",
+    "stack": ["HTML"],
+    "year": 2020,
+    "lastReviewed": "2026-11-01",
+    "featured": null,
+    "order": null,
+    "links": null,
+    "cover": null,
+    "body": null
+  }
+]
