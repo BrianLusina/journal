@@ -11,8 +11,8 @@
     "tagline": { "type": "string", "minLength": 1, "description": "One line under the title." },
     "summary": { "type": "string", "minLength": 1, "description": "A short paragraph for the project's card and its page description." },
     "kind": {
-      "enum": ["oss", "work", "library", "tool", "mobile"],
-      "description": "What sort of project it is: oss, work, library, tool or mobile. Folio filters on it."
+      "enum": ["oss", "work", "library", "tool", "mobile", "web"],
+      "description": "What sort of project it is: oss, work, library, tool, mobile or web. Folio filters on it."
     },
     "status": {
       "enum": ["live", "maintained", "archived", "wip"],

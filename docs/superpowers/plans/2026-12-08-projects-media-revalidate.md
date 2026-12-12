@@ -29,7 +29,7 @@ Two PRs, in order. Each leaves `develop` working:
 2. **Notion image ingest moves to P10.** Nothing in P9 renders a Notion image: the blog keeps its own behaviour, an anti-goal. `packages/media` ships a generic `createIngest`, and P10 wires Notion thumbnails into it for the home page's featured posts.
 3. **Sanity and Contentful images stay on their own CDNs,** behind the same `imageUrl` helper. Spec §6.3 leaves this to the builder. It saves Cloudinary credits.
 4. **`ImageRef.width` and `height` are optional.** GitHub images have no known size without downloading them. Sanity supplies dimensions.
-5. **`kind` is a closed enum:** `oss`, `work`, `library`, `tool`, `mobile`. Folio filters need known values, and adding a kind is a schema change.
+5. **`kind` is a closed enum:** `oss`, `work`, `library`, `tool`, `mobile`, `web`. Folio filters need known values, and adding a kind is a schema change.
 6. **`act` for local runs, CI for the gate.**
    - The reusable workflow keeps all its logic in a unit-tested script.
    - A self-test workflow in this repo calls it for the pass case and runs the script on the fail and stale fixtures. Only the revalidate step is untested in CI; Task 9 has its manual check.
@@ -117,7 +117,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 **Interfaces:**
 - Produces (exported from `packages/cms/projects.ts`):
   ```ts
-  export type PortfolioKind = 'oss' | 'work' | 'library' | 'tool' | 'mobile';
+  export type PortfolioKind = 'oss' | 'work' | 'library' | 'tool' | 'mobile' | 'web';
   export type PortfolioStatus = 'live' | 'maintained' | 'archived' | 'wip';
   export type PortfolioFrontmatter = {
     title: string; tagline: string; summary: string; kind: PortfolioKind; status: PortfolioStatus;

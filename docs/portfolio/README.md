@@ -44,7 +44,7 @@ bun packages/cms/scripts/check-portfolio.ts path/to/.portfolio.md
 | `title` | yes | The project's name, as shown on its card and page. |
 | `tagline` | yes | One line under the title. |
 | `summary` | yes | A short paragraph for the project's card and its page description. |
-| `kind` | yes | What sort of project it is: `oss`, `work`, `library`, `tool` or `mobile`. Folio filters on it. |
+| `kind` | yes | What sort of project it is: `oss`, `work`, `library`, `tool`, `mobile` or `web`. Folio filters on it. |
 | `status` | yes | Where the project stands: `live`, `maintained`, `archived` or `wip`. |
 | `stack` | yes | Languages, frameworks and services it uses (at least one, no repeats). Folio filters on them. |
 | `year` | yes | The year the project started. |

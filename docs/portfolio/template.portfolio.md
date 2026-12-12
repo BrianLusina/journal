@@ -3,7 +3,7 @@
 title: Project name
 tagline: One line that says what it is
 summary: A short paragraph for the project's card on folio.brianlusina.com and its page description.
-kind: oss # oss, work, library, tool or mobile
+kind: oss # oss, work, library, tool, mobile or web
 status: maintained # live, maintained, archived or wip
 stack:
   - TypeScript

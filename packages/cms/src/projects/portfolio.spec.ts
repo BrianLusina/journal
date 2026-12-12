@@ -25,6 +25,10 @@ describe('parsePortfolioFile', () => {
     expect(result.ok && result.value.body.trimStart()).toMatch(/^## Problem/);
   });
 
+  it.each(['oss', 'work', 'library', 'tool', 'mobile', 'web'])('accepts kind %s', kind => {
+    expect(parsePortfolioFile(withKey('kind', kind)).ok).toBe(true);
+  });
+
   it('accepts a file with only the required fields', () => {
     expect(parsePortfolioFile(fixture('minimal.portfolio.md')).ok).toBe(true);
   });
