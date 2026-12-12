@@ -286,6 +286,47 @@ Each `VITE_*` value is read with `readEnv` (`src/config/runtimeEnv.ts`), which r
 
 Flags live in `packages/flags` (`@brianlusina/flags`): one typed registry per app, resolved remote → env → default. **[packages/flags/README.md](../packages/flags/README.md)** has the syntax, the flag tables for both apps, and how to add, set and remove a flag. The blog keeps env flags (`VITE_FEATURES`, read once at page load); `apps/sites` also reads Vercel Edge Config, at render only.
 
+## Media
+
+Images live in `packages/media` (`@brianlusina/media`). **[packages/media/README.md](../packages/media/README.md)** has the API. An `ImageRef` carries alt text, optional dimensions and a locator, and `imageUrl(ref, { width, format })` builds the URL to render it at. The root entry is browser-safe; Cloudinary credentials are only read in `@brianlusina/media/server`.
+
+- **Locators**, and when each is used:
+  - `cloudinary`: a private repo's image, uploaded to Cloudinary under a stable id, since its GitHub URL needs a token;
+  - `cloudinary-fetch`: a public repo's relative image, pinned to its commit on `raw.githubusercontent.com`, which Cloudinary fetches, caches and transforms;
+  - `sanity`: an image on Sanity's CDN, which resizes it itself;
+  - `remote`: served as is from its own host. That is any absolute image URL, and any image when Cloudinary isn't configured (local dev).
+- **Stable ids:** `github/<repo>/<path without extension>-<first 12 chars of the blob oid>`, slugged. The same bytes always map to the same id, so ingest checks the id first (a `HEAD` on the delivery URL) and uploads only on a 404, with `overwrite=false`. Changed bytes get a new id, so a cached copy is never stale.
+- **Cloudinary setup** (Brian's, outside the repo):
+  - **Security → Restricted image types** must allow "Fetched URL", or every `cloudinary-fetch` image is refused;
+  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are server-only variables on the `yggdrasil` Vercel project. Without all three, `cloudinaryFromEnv` returns nothing, and images fall back to `remote`.
+- **Free plan:** 25 credits on a rolling 30 days (1 credit = 1,000 transformations, 1 GB of storage or 1 GB of bandwidth). Cloudinary's [plan comparison](https://cloudinary.com/pricing-1/compare-plans) calls the limits soft: past them, it asks you to upgrade. Its [free-plan FAQ](https://cloudinary.com/documentation/developer_onboarding_faq_free_plan) says the plan is usable without restriction only within the allowance, and users report the account being deactivated after a warning email. No official page says whether delivery or uploads stop first (checked 2026-12-12). Treat it as: an overrun puts every Cloudinary image at risk, so watch the usage page in the console.
+
+## Freshness
+
+Cached responses are tagged with the content they show, and a CMS webhook invalidates the tags when that content changes, so an edit shows within seconds instead of when the cache expires. `invalidateByTag` (from `@vercel/functions`) marks the cached copies stale: the next request may still get the old one while Vercel refreshes it in the background.
+
+- **The tags** (`CACHE_TAGS` in `@brianlusina/server`):
+  - `posts`: the blog's posts, `[slug]` and search-index routes, through `setPostsCache` in `apps/blog/api/_routes.ts`. A partial answer isn't cached, so it isn't tagged.
+  - `projects`: the sites' project pages (P10 and P11 set `Astro.locals.cacheTags`; the middleware sends them as `Vercel-Cache-Tag`).
+  - Only a cacheable response carries tags: a `private, no-store` one has nothing to invalidate. P10 adds `profile`, `experience` and `site-settings`.
+- **Two endpoints,** because cache tags are scoped to one Vercel project: `POST blog.brianlusina.com/api/revalidate` (the blog project) and `POST brianlusina.com/api/revalidate` (`yggdrasil`), plus their staging hosts. Both mount `createRevalidateHandler`: 405 for anything but `POST`, 503 while `REVALIDATE_SECRET` is unset, 401 without `Authorization: Bearer <REVALIDATE_SECRET>`, 400 for an unknown payload, 502 when the purge fails, and 200 `{ revalidated: [tags] }`. Every answer is `private, no-store`.
+- **Sanity webhooks,** one per Vercel project and environment (four in all), in sanity.io/manage → API → Webhooks:
+  - filter `_type in ["blogPost", "author", "tag", "project"]`;
+  - projection `{ "source": "sanity", "type": _type, "slug": slug.current }`;
+  - HTTP header `Authorization: Bearer <REVALIDATE_SECRET of that project and environment>`;
+  - trigger on create, update and delete, on the dataset that environment reads.
+- **Contentful webhooks,** one per project and environment: triggers `Entry.publish` and `Entry.unpublish`, a custom payload `{ "source": "contentful", "type": "{ /payload/sys/contentType/sys/id }" }`, and the same header.
+- **GitHub:** the portfolio workflow (`.github/workflows/portfolio.yml`) calls the sites endpoint only, with `{ "source": "github", "repo": "<name>" }`. Each portfolio repo's `PORTFOLIO_REVALIDATE_SECRET` is `yggdrasil`'s Production `REVALIDATE_SECRET`.
+- **Notion** has no webhook here: its posts show once the cache expires (up to about 6 minutes).
+- **Locally or in Docker,** `invalidateByTag` does nothing: there is no Vercel cache to purge.
+- **Environment variables,** all server-only:
+
+  | Variable | Where |
+  |---|---|
+  | `REVALIDATE_SECRET` | Both Vercel projects, a different random value per environment (Production, Preview/Staging). Without it the endpoint answers 503. |
+  | `GITHUB_PORTFOLIO_TOKEN` | `yggdrasil`. A fine-grained token, read-only on Metadata and Contents, limited to the portfolio repos. |
+  | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | `yggdrasil` (see [Media](#media)). |
+
 ## apps/sites
 
 `apps/sites` is one Astro app (`output: 'server'`) that serves `brianlusina.com` (the `home` site) and `folio.brianlusina.com` (`folio`). The blog stays in `apps/blog`. Paths in this section are relative to `apps/sites/`. Run it with `bun run dev:sites` from the root, and build it with `bun run build:sites`.
@@ -362,5 +403,5 @@ On `apps/sites` (spec §6.4), two tools each do one job:
 
 | Area | Issue |
 |---|---|
-| A Sanity edit shows after up to about 6 minutes (the posts routes' edge cache); there is no revalidation webhook yet | P9 (the revalidate endpoint) |
+| A Notion edit shows after up to about 6 minutes (the posts routes' edge cache): Notion has no revalidation webhook. Sanity and Contentful edits are invalidated by tag (see [Freshness](#freshness)) | Notion webhooks, if ever needed |
 | Posts don't load under `vite dev` (Notion and Contentful both need `api/`) | BrianLusina/journal#802 |

@@ -6,6 +6,8 @@ import { robotsTxt } from './seo/robots';
 
 const EDGE_CACHE = 's-maxage=300, stale-while-revalidate=86400';
 const NO_STORE = 'private, no-store';
+/** The response header Vercel's CDN reads cache tags from, comma-separated; invalidateByTag purges by them. */
+export const CACHE_TAG_HEADER = 'Vercel-Cache-Tag';
 
 /** A copy of the response with extra headers: a rewritten page's headers may be immutable. */
 function withHeaders(response: Response, headers: Record<string, string>, status = response.status): Response {
@@ -60,8 +62,11 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
         // An answer to a form (a POST) is the reader's own, and is never cached.
         const readOnly = request.method === 'GET' || request.method === 'HEAD';
         const cacheable = readOnly && !cookieDependent && !context.locals.flagsDegraded;
+        // Pages name the content they show in locals.cacheTags; only a cached copy needs them.
+        const tags = cacheable ? (context.locals.cacheTags ?? []) : [];
         return withHeaders(response, {
           'Cache-Control': cacheable ? EDGE_CACHE : NO_STORE,
+          ...(tags.length ? { [CACHE_TAG_HEADER]: tags.join(',') } : {}),
           ...(cookieDependent ? { Vary: 'Cookie' } : {}),
           ...(env === 'production' ? {} : { 'X-Robots-Tag': 'noindex' }),
         });

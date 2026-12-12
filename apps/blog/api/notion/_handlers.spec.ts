@@ -37,6 +37,7 @@ describe('Notion API routes', () => {
 
       expect(notionSource.getPosts).toHaveBeenCalledWith({ limit: 1, cursor: 'cursor-2', category: 'Travel', tag: 'Framework' });
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({ results: [post('p1')], nextCursor: 'cursor-3' });
     });
@@ -81,6 +82,7 @@ describe('Notion API routes', () => {
 
       expect(notionSource.getPostBySlug).toHaveBeenCalledWith('hello');
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.json).toHaveBeenCalledWith({ post: found });
     });
 

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { notionSource, isNotionConfigured } from '@brianlusina/cms/server';
-import { getLimit, getParam, methodNotAllowed, POSTS_CACHE_CONTROL } from '../_routes';
+import { getLimit, getParam, methodNotAllowed, setPostsCache } from '../_routes';
 
 export default async function handler(
   request: VercelRequest,
@@ -27,7 +27,7 @@ export default async function handler(
       ...(tag ? { tag } : {}),
     });
 
-    response.setHeader('Cache-Control', POSTS_CACHE_CONTROL);
+    setPostsCache(response);
 
     return response.status(200).json({ results: page.items, nextCursor: page.nextCursor });
   } catch (error) {

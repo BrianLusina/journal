@@ -1,3 +1,4 @@
+import { CACHE_TAGS } from '@brianlusina/server';
 import type { VercelResponse } from '@vercel/node';
 
 // Files and folders whose name starts with an underscore are not deployed as functions, so this
@@ -5,6 +6,12 @@ import type { VercelResponse } from '@vercel/node';
 
 /** Edge caching for post responses: fresh for a minute, then served stale while revalidating. */
 export const POSTS_CACHE_CONTROL = 's-maxage=60, stale-while-revalidate=300';
+
+/** Caches a posts response at the edge, tagged so a CMS webhook can invalidate it (api/revalidate.ts). */
+export function setPostsCache(response: VercelResponse): void {
+  response.setHeader('Cache-Control', POSTS_CACHE_CONTROL);
+  response.setHeader('Vercel-Cache-Tag', CACHE_TAGS.posts);
+}
 
 /**
  * The response header of the search-index routes that holds how many posts the index has. Request

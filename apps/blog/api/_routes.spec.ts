@@ -1,6 +1,6 @@
 import type { VercelResponse } from '@vercel/node';
 import vercelConfig from '../vercel.json';
-import { getLimit, getParam, methodNotAllowed } from './_routes';
+import { getLimit, getParam, methodNotAllowed, POSTS_CACHE_CONTROL, setPostsCache } from './_routes';
 
 describe('vercel.json rewrites', () => {
   // Vercel tries user rewrites before the routes of dynamic functions such as
@@ -52,5 +52,14 @@ describe('methodNotAllowed', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Allow', 'GET');
     expect(res.status).toHaveBeenCalledWith(405);
     expect(res.json).toHaveBeenCalledWith({ error: 'Method not allowed' });
+  });
+});
+
+describe('setPostsCache', () => {
+  it('tags posts responses for revalidation', () => {
+    const response = { setHeader: vi.fn() };
+    setPostsCache(response as unknown as VercelResponse);
+    expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', POSTS_CACHE_CONTROL);
+    expect(response.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
   });
 });

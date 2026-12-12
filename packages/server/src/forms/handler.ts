@@ -7,7 +7,7 @@ import { verifyTurnstile } from './turnstile';
 export const RESEND_TIMEOUT_MS = 10 * 1000;
 
 /** A form request, whatever the platform: adapters build it from a Vercel or Fetch request. */
-export type FormRequest = { method: string; body: unknown; ip: string };
+export type FormRequest = { method: string; body: unknown; ip: string; authorization?: string };
 /** The answer, sent as JSON with `status` and `headers`. */
 export type FormResponse = { status: number; body: Record<string, unknown>; headers?: Record<string, string> };
 
