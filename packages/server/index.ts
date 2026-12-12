@@ -19,3 +19,9 @@ export { verifyTurnstile, TURNSTILE_TIMEOUT_MS } from './src/forms/turnstile';
 export { createContactHandler, createSubscribeHandler, type ContactSite } from './src/contact/contact';
 export { toVercelHandler } from './src/adapters/vercel';
 export { toFetchHandler } from './src/adapters/fetch';
+export {
+  CACHE_TAGS,
+  cacheTagsFor,
+  createRevalidateHandler,
+  type RevalidatePayload,
+} from './src/revalidate/revalidate';
