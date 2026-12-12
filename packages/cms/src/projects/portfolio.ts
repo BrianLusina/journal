@@ -3,7 +3,7 @@ import addFormats from 'ajv-formats';
 import { parse } from 'yaml';
 import schema from './portfolio.schema.json';
 
-export type PortfolioKind = 'oss' | 'work' | 'library' | 'tool' | 'mobile';
+export type PortfolioKind = 'oss' | 'work' | 'library' | 'tool' | 'mobile' | 'web';
 export type PortfolioStatus = 'live' | 'maintained' | 'archived' | 'wip';
 
 /** The frontmatter of a `.portfolio.md`, as `portfolio.schema.json` describes it. */
