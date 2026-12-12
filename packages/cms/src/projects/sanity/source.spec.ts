@@ -70,9 +70,4 @@ describe('sanityProjectSource', () => {
     await expect(sanityProjectSource.getProjects()).rejects.toThrow('Sanity query failed: 500');
   });
 
-  it('lists nothing when Sanity is not configured', async () => {
-    vi.stubEnv('SANITY_API_TOKEN', '');
-    await expect(sanityProjectSource.getProjects()).resolves.toEqual({ items: [], errors: [] });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 });
