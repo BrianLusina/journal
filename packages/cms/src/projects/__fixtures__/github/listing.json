@@ -1,0 +1,162 @@
+{
+  "data": {
+    "viewer": {
+      "repositories": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOjY="
+        },
+        "nodes": [
+          {
+            "name": "journal",
+            "url": "https://github.com/BrianLusina/journal",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 12,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Journal\ntagline: A short line about Journal\nsummary: What Journal is and why it exists.\nkind: oss\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\ncover: docs/cover.png\n---\n\nSee [setup](docs/setup.md) and [the site](https://brianlusina.com).\n\n![Architecture](docs/arch.png)\n"
+            }
+          },
+          {
+            "name": "dotfiles",
+            "url": "https://github.com/BrianLusina/dotfiles",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "config"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Dotfiles\ntagline: A short line about Dotfiles\nsummary: What Dotfiles is and why it exists.\nkind: oss\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\n---\n"
+            }
+          },
+          {
+            "name": "private-app",
+            "url": "https://github.com/BrianLusina/private-app",
+            "isPrivate": true,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "2222222222222222222222222222222222222222"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Private App\ntagline: A short line about Private App\nsummary: What Private App is and why it exists.\nkind: work\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\ncover: docs/cover.png\n---\n\nRead [the design](docs/design.md) or [the issues](https://github.com/BrianLusina/private-app/issues).\n\n![Architecture](docs/arch.png)\n\n![Raw](https://raw.githubusercontent.com/BrianLusina/private-app/main/secret.png)\n"
+            }
+          },
+          {
+            "name": "no-file",
+            "url": "https://github.com/BrianLusina/no-file",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": null
+          },
+          {
+            "name": "broken",
+            "url": "https://github.com/BrianLusina/broken",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Broken\ntagline: A short line about Broken\nsummary: What Broken is and why it exists.\nkind: website\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\n---\n"
+            }
+          },
+          {
+            "name": "draft-idea",
+            "url": "https://github.com/BrianLusina/draft-idea",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Draft Idea\ntagline: A short line about Draft Idea\nsummary: What Draft Idea is and why it exists.\nkind: oss\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\ndraft: true\n---\n"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
