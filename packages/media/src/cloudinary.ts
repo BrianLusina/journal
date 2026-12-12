@@ -11,13 +11,16 @@ export function cloudinaryFromEnv(env: Record<string, string | undefined> = proc
   return cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret } : undefined;
 }
 
-/** Cloudinary's upload signature: the params sorted and joined as `k=v&…`, then the secret, SHA-1 hex. */
+/**
+ * Cloudinary's upload signature: the params sorted and joined as `k=v&…`, then the secret, as SHA-256
+ * hex. Cloudinary validates SHA-1 or SHA-256; SHA-1 is only its SDKs' default.
+ */
 export function signParams(params: Record<string, string>, apiSecret: string): string {
   const payload = Object.keys(params)
     .sort()
     .map(key => `${key}=${params[key]}`)
     .join('&');
-  return createHash('sha1').update(payload + apiSecret).digest('hex');
+  return createHash('sha256').update(payload + apiSecret).digest('hex');
 }
 
 const slug = (value: string) =>

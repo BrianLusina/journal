@@ -29,4 +29,4 @@ imageUrl(ref, { width: 800 }); // https://cdn.sanity.io/images/p/d/logo.png?auto
   - uploads the bytes from `load()` with a signed request and `overwrite=false`, and throws if the upload fails.
 
   Every request times out after `CLOUDINARY_TIMEOUT_MS` (5 s).
-- **`signParams(params, secret)`**: Cloudinary's SHA-1 signature over the sorted params.
+- **`signParams(params, secret)`**: Cloudinary's upload signature over the sorted params, as SHA-256 (Cloudinary accepts SHA-1 or SHA-256).
