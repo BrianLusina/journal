@@ -286,6 +286,21 @@ Each `VITE_*` value is read with `readEnv` (`src/config/runtimeEnv.ts`), which r
 
 Flags live in `packages/flags` (`@brianlusina/flags`): one typed registry per app, resolved remote → env → default. **[packages/flags/README.md](../packages/flags/README.md)** has the syntax, the flag tables for both apps, and how to add, set and remove a flag. The blog keeps env flags (`VITE_FEATURES`, read once at page load); `apps/sites` also reads Vercel Edge Config, at render only.
 
+## Media
+
+Images live in `packages/media` (`@brianlusina/media`). **[packages/media/README.md](../packages/media/README.md)** has the API. An `ImageRef` carries alt text, optional dimensions and a locator, and `imageUrl(ref, { width, format })` builds the URL to render it at. The root entry is browser-safe; Cloudinary credentials are only read in `@brianlusina/media/server`.
+
+- **Locators**, and when each is used:
+  - `cloudinary`: a private repo's image, uploaded to Cloudinary under a stable id, since its GitHub URL needs a token;
+  - `cloudinary-fetch`: a public repo's relative image, pinned to its commit on `raw.githubusercontent.com`, which Cloudinary fetches, caches and transforms;
+  - `sanity`: an image on Sanity's CDN, which resizes it itself;
+  - `remote`: served as is from its own host. That is any absolute image URL, and any image when Cloudinary isn't configured (local dev).
+- **Stable ids:** `github/<repo>/<path without extension>-<first 12 chars of the blob oid>`, slugged. The same bytes always map to the same id, so ingest checks the id first (a `HEAD` on the delivery URL) and uploads only on a 404, with `overwrite=false`. Changed bytes get a new id, so a cached copy is never stale.
+- **Cloudinary setup** (Brian's, outside the repo):
+  - **Security → Restricted image types** must allow "Fetched URL", or every `cloudinary-fetch` image is refused;
+  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are server-only variables on the `yggdrasil` Vercel project. Without all three, `cloudinaryFromEnv` returns nothing, and images fall back to `remote`.
+- **Free plan:** 25 credits on a rolling 30 days (1 credit = 1,000 transformations, 1 GB of storage or 1 GB of bandwidth). Cloudinary's [plan comparison](https://cloudinary.com/pricing-1/compare-plans) calls the limits soft: past them, it asks you to upgrade. Its [free-plan FAQ](https://cloudinary.com/documentation/developer_onboarding_faq_free_plan) says the plan is usable without restriction only within the allowance, and users report the account being deactivated after a warning email. No official page says whether delivery or uploads stop first (checked 2026-12-12). Treat it as: an overrun puts every Cloudinary image at risk, so watch the usage page in the console.
+
 ## apps/sites
 
 `apps/sites` is one Astro app (`output: 'server'`) that serves `brianlusina.com` (the `home` site) and `folio.brianlusina.com` (`folio`). The blog stays in `apps/blog`. Paths in this section are relative to `apps/sites/`. Run it with `bun run dev:sites` from the root, and build it with `bun run build:sites`.

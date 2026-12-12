@@ -186,6 +186,16 @@
         "vitest": "^3.2.4",
       },
     },
+    "packages/media": {
+      "name": "@brianlusina/media",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/node": "^22.16.5",
+        "@vitest/coverage-v8": "^3.2.4",
+        "typescript": "^5.8.3",
+        "vitest": "^3.2.4",
+      },
+    },
     "packages/server": {
       "name": "@brianlusina/server",
       "version": "0.0.0",
@@ -347,6 +357,8 @@
     "@brianlusina/cms": ["@brianlusina/cms@workspace:packages/cms"],
 
     "@brianlusina/flags": ["@brianlusina/flags@workspace:packages/flags"],
+
+    "@brianlusina/media": ["@brianlusina/media@workspace:packages/media"],
 
     "@brianlusina/server": ["@brianlusina/server@workspace:packages/server"],
 

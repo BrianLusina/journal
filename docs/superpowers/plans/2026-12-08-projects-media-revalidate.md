@@ -347,7 +347,7 @@ docs/portfolio/{README.md,template.portfolio.md}
     | { kind: 'cloudinary'; cloudName: string; publicId: string }   // ingested
     | { kind: 'cloudinary-fetch'; cloudName: string; source: string } // public remote URL, delivered through Cloudinary
     | { kind: 'sanity'; url: string }                                 // Sanity's CDN
-    | { kind: 'remote'; url: string };                                // as is: only when Cloudinary isn't configured (dev)
+    | { kind: 'remote'; url: string };                                // as is from its own host: an absolute image, or any image without Cloudinary
   export type ImageRef = { id: string; alt: string; width?: number; height?: number; locator: ImageLocator };
   export type ImageFormat = 'auto' | 'webp' | 'avif' | 'jpg' | 'png';
   export function imageUrl(ref: ImageRef, options?: { width?: number; format?: ImageFormat }): string;
