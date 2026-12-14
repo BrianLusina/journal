@@ -209,8 +209,10 @@ describe('end-to-end workflows', () => {
 
     // A plain push would also succeed after the branch was deleted or reset to an ancestor, and
     // bring old commits back; the lease makes the push conditional on the recorded commit.
+    expect(workflow).toContain('HEAD_REF: ${{ github.head_ref }}');
+    expect(workflow).toContain('HEAD_SHA: ${{ github.event.pull_request.head.sha }}');
     expect(workflow).toContain(
-      'git push --force-with-lease="refs/heads/${{ github.head_ref }}:${{ github.event.pull_request.head.sha }}" origin "HEAD:refs/heads/${{ github.head_ref }}"',
+      'git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "HEAD:refs/heads/$HEAD_REF"',
     );
   });
 
