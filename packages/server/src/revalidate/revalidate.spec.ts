@@ -27,11 +27,13 @@ beforeEach(() => {
 
 describe('cacheTagsFor', () => {
   it.each<[RevalidatePayload, string[]]>([
-    [{ source: 'sanity', type: 'blogPost', slug: 'a' }, ['posts']],
-    [{ source: 'sanity', type: 'author', slug: null }, ['posts']],
+    [{ source: 'sanity', type: 'blogPost' }, ['posts']],
+    [{ source: 'sanity', type: 'author' }, ['posts']],
     [{ source: 'sanity', type: 'tag' }, ['posts']],
     [{ source: 'contentful', type: 'blogPost' }, ['posts']],
-    [{ source: 'sanity', type: 'project', slug: 'ledger' }, ['projects']],
+    // A post embeds its authors' Person fields.
+    [{ source: 'contentful', type: 'person' }, ['posts']],
+    [{ source: 'sanity', type: 'project' }, ['projects']],
     [{ source: 'github', repo: 'journal' }, ['projects']],
     [{ source: 'sanity', type: 'sanity.imageAsset' }, []],
     [{ source: 'contentful', type: 'author' }, []],
@@ -65,13 +67,17 @@ describe('createRevalidateHandler', () => {
     { source: 'notion' },
     { source: 'github', repo: '../x' },
     { source: 'sanity', type: '' },
-    { source: 'sanity', type: 'blogPost', slug: 'x'.repeat(201) },
     'blogPost',
     undefined,
   ])('rejects an unknown payload (%j)', async body => {
     const response = await handle(post(body));
     expect(response).toMatchObject({ status: 400, body: { error: 'Invalid payload' } });
     expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('accepts a slug of any length, which it never reads', async () => {
+    const response = await handle(post({ source: 'sanity', type: 'blogPost', slug: 'x'.repeat(201) }));
+    expect(response).toMatchObject({ status: 200, body: { revalidated: ['posts'] } });
   });
 
   it('invalidates the tags for a valid payload', async () => {

@@ -7,7 +7,7 @@ describe('the cms entries', () => {
   it.each(['index.ts', 'server.ts'])("the blog's %s never loads project code", entry => {
     const lines = readFileSync(resolve(__dirname, entry), 'utf8')
       .split('\n')
-      .filter(line => line.includes('src/projects/'));
+      .filter(line => line.includes('src/projects/') || /['"]\.\/projects['"]/.test(line));
     expect(lines.filter(line => !(entry === 'index.ts' && /^export type \{/.test(line)))).toEqual([]);
   });
 });

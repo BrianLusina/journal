@@ -6,7 +6,7 @@ export type ImageLocator =
   | { kind: 'cloudinary-fetch'; cloudName: string; source: string }
   /** On Sanity's CDN, which resizes it. */
   | { kind: 'sanity'; url: string }
-  /** Served as is from its own host: an absolute image URL, or any image when Cloudinary isn't configured. */
+  /** Served as is from its own host: an absolute image URL, or a public repo's image when Cloudinary isn't configured. */
   | { kind: 'remote'; url: string };
 
 export type ImageRef = { id: string; alt: string; width?: number; height?: number; locator: ImageLocator };
@@ -26,8 +26,14 @@ export function imageUrl(ref: ImageRef, options: { width?: number; format?: Imag
     case 'cloudinary-fetch':
       return `https://res.cloudinary.com/${locator.cloudName}/image/fetch/${transforms}/${encodeURIComponent(locator.source)}`;
     case 'sanity': {
-      const params = [!format || format === 'auto' ? 'auto=format' : `fm=${format}`, ...(width ? [`w=${width}`] : [])];
-      return `${locator.url}${locator.url.includes('?') ? '&' : '?'}${params.join('&')}`;
+      // Set, not appended: a parameter the URL already has would otherwise win. Sanity's `fm` doesn't
+      // take AVIF, which it serves only through `auto=format`.
+      const url = new URL(locator.url);
+      for (const key of ['auto', 'fm', 'w']) url.searchParams.delete(key);
+      if (!format || format === 'auto' || format === 'avif') url.searchParams.set('auto', 'format');
+      else url.searchParams.set('fm', format);
+      if (width) url.searchParams.set('w', String(width));
+      return url.toString();
     }
     case 'remote':
       return locator.url;

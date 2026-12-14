@@ -9,8 +9,6 @@ const payloadSchema = z.union([
   z.object({
     source: z.enum(['sanity', 'contentful']),
     type: z.string().min(1).max(100),
-    // An author has no slug, so Sanity's webhook projection sends null.
-    slug: z.string().max(200).nullish(),
   }),
   z.object({ source: z.literal('github'), repo: z.string().regex(/^[A-Za-z0-9._-]{1,100}$/) }),
 ]);
@@ -20,7 +18,8 @@ export type RevalidatePayload = z.infer<typeof payloadSchema>;
 
 const POST_TYPES: Record<'sanity' | 'contentful', string[]> = {
   sanity: ['blogPost', 'author', 'tag'],
-  contentful: ['blogPost'],
+  // A post embeds its authors' Person fields.
+  contentful: ['blogPost', 'person'],
 };
 
 /** The tags a change invalidates; none for a document type no page shows. */

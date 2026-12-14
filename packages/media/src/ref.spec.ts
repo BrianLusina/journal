@@ -42,6 +42,18 @@ describe('imageUrl', () => {
       'https://cdn.sanity.io/images/p/d/x.png?fm=webp',
     ));
 
+  it('lets Sanity negotiate AVIF, which its fm parameter does not take', () =>
+    expect(imageUrl(cld({ kind: 'sanity', url: 'https://cdn.sanity.io/images/p/d/x.png' }), { format: 'avif' })).toBe(
+      'https://cdn.sanity.io/images/p/d/x.png?auto=format',
+    ));
+
+  it('replaces the parameters a Sanity URL already has, keeping the others', () =>
+    expect(
+      imageUrl(cld({ kind: 'sanity', url: 'https://cdn.sanity.io/images/p/d/x.png?w=40&fm=png&rect=0,0,10,10' }), {
+        width: 80,
+      }),
+    ).toBe('https://cdn.sanity.io/images/p/d/x.png?rect=0%2C0%2C10%2C10&auto=format&w=80'));
+
   it('returns a remote URL unchanged', () =>
     expect(imageUrl(cld({ kind: 'remote', url: 'https://x.dev/a.png' }), { width: 800 })).toBe('https://x.dev/a.png'));
 

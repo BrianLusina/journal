@@ -25,10 +25,12 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-// A value import (or re-export) of `name`; `import type` is erased and loads nothing.
+// A value import (or re-export) of `name`, static, side-effect or dynamic; `import type` is erased and
+// loads nothing.
 const imports = (source: string, name: string) =>
   new RegExp(`^\\s*(?:import|export)\\s+(?!type\\b)[^;]*?from\\s+['"]${name}['"]`, 'm').test(source) ||
-  new RegExp(`require\\(\\s*['"]${name}['"]\\s*\\)`).test(source);
+  new RegExp(`^\\s*import\\s+['"]${name}['"]`, 'm').test(source) ||
+  new RegExp(`(?:require|import)\\(\\s*['"]${name}['"]\\s*\\)`).test(source);
 
 describe('runtime dependencies', () => {
   it.each(Object.keys(dependencies).filter(name => !PROJECTS_ONLY.includes(name)))(

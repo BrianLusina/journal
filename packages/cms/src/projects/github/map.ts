@@ -110,7 +110,9 @@ export function toProject(repo: ListedRepo, commit: string, file: PortfolioFile,
     featured: fm.featured ?? false,
     ...(fm.order === undefined ? {} : { order: fm.order }),
     draft: fm.draft ?? false,
-    links: { ...fm.links, ...(repo.isPrivate ? {} : { repo: repo.url }) },
+    links: repo.isPrivate
+      ? Object.fromEntries(Object.entries(fm.links ?? {}).filter(([, url]) => !isGithubHost(url)))
+      : { ...fm.links, repo: repo.url },
     ...(repo.isPrivate ? {} : { repo: { stars: repo.stargazerCount, archived: repo.isArchived } }),
     ...(cover ? { cover: { ...cover, alt: fm.title } } : {}),
     bodyHtml: renderMarkdown(body, resolve),

@@ -31,4 +31,12 @@ describe('toProject in a private repo', () => {
     const { bodyHtml } = toProject(repo, 'c0', file as never, { ingested: new Map() });
     expect(bodyHtml).not.toMatch(/github/i);
   });
+
+  it('drops frontmatter links to GitHub, keeping the others', () => {
+    const links = { live: 'https://app.example.com', docs: 'https://github.com/BrianLusina/secret/wiki' };
+    const project = toProject(repo, 'c0', { ...file, frontmatter: { ...file.frontmatter, links } } as never, {
+      ingested: new Map(),
+    });
+    expect(project.links).toEqual({ live: 'https://app.example.com' });
+  });
 });

@@ -10,3 +10,6 @@ export const POST: APIRoute = ({ request, clientAddress }) =>
     request,
     clientAddress,
   );
+
+// Every other method gets the handler's 405; without this, Astro answers them with a 404.
+export const ALL: APIRoute = POST;

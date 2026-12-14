@@ -1,6 +1,6 @@
 import type { APIContext } from 'astro';
 import { invalidateByTag } from '@vercel/functions';
-import { POST } from './revalidate';
+import { ALL, POST } from './revalidate';
 
 vi.mock('@vercel/functions', () => ({ invalidateByTag: vi.fn(async () => undefined) }));
 
@@ -32,5 +32,14 @@ describe('POST /api/revalidate', () => {
     const response = await post();
     expect(response.status).toBe(401);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('answers other methods with 405, not a 404', async () => {
+    const response = (await ALL({
+      request: new Request('https://brianlusina.com/api/revalidate'),
+      clientAddress: '203.0.113.1',
+    } as APIContext)) as Response;
+    expect(response.status).toBe(405);
+    expect(response.headers.get('Allow')).toBe('POST');
   });
 });

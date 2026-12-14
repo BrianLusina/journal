@@ -294,11 +294,11 @@ Images live in `packages/media` (`@brianlusina/media`). **[packages/media/README
   - `cloudinary`: a private repo's image, uploaded to Cloudinary under a stable id, since its GitHub URL needs a token;
   - `cloudinary-fetch`: a public repo's relative image, pinned to its commit on `raw.githubusercontent.com`, which Cloudinary fetches, caches and transforms;
   - `sanity`: an image on Sanity's CDN, which resizes it itself;
-  - `remote`: served as is from its own host. That is any absolute image URL, and any image when Cloudinary isn't configured (local dev).
+  - `remote`: served as is from its own host. That is any absolute image URL, and a public repo's relative image when Cloudinary isn't configured (local dev). A private repo's relative image has no `remote` form, since its GitHub URL needs a token: it shows only once ingested into Cloudinary, and is left out otherwise.
 - **Stable ids:** `github/<repo>/<path without extension>-<first 12 chars of the blob oid>`, slugged. The same bytes always map to the same id, so ingest checks the id first (a `HEAD` on the delivery URL) and uploads only on a 404, with `overwrite=false`. Changed bytes get a new id, so a cached copy is never stale.
 - **Cloudinary setup** (Brian's, outside the repo):
   - **Security → Restricted image types** must allow "Fetched URL", or every `cloudinary-fetch` image is refused;
-  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are server-only variables on the `yggdrasil` Vercel project. Without all three, `cloudinaryFromEnv` returns nothing, and images fall back to `remote`.
+  - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are server-only variables on the `yggdrasil` Vercel project. Without all three, `cloudinaryFromEnv` returns nothing: public repos' images fall back to `remote`, and private repos' relative images are left out.
 - **Free plan:** 25 credits on a rolling 30 days (1 credit = 1,000 transformations, 1 GB of storage or 1 GB of bandwidth). Cloudinary's [plan comparison](https://cloudinary.com/pricing-1/compare-plans) calls the limits soft: past them, it asks you to upgrade. Its [free-plan FAQ](https://cloudinary.com/documentation/developer_onboarding_faq_free_plan) says the plan is usable without restriction only within the allowance, and users report the account being deactivated after a warning email. No official page says whether delivery or uploads stop first (checked 2026-12-12). Treat it as: an overrun puts every Cloudinary image at risk, so watch the usage page in the console.
 
 ## Freshness
@@ -312,10 +312,10 @@ Cached responses are tagged with the content they show, and a CMS webhook invali
 - **Two endpoints,** because cache tags are scoped to one Vercel project: `POST blog.brianlusina.com/api/revalidate` (the blog project) and `POST brianlusina.com/api/revalidate` (`yggdrasil`), plus their staging hosts. Both mount `createRevalidateHandler`: 405 for anything but `POST`, 503 while `REVALIDATE_SECRET` is unset, 401 without `Authorization: Bearer <REVALIDATE_SECRET>`, 400 for an unknown payload, 502 when the purge fails, and 200 `{ revalidated: [tags] }`. Every answer is `private, no-store`.
 - **Sanity webhooks,** one per Vercel project and environment (four in all), in sanity.io/manage → API → Webhooks:
   - filter `_type in ["blogPost", "author", "tag", "project"]`;
-  - projection `{ "source": "sanity", "type": _type, "slug": slug.current }`;
+  - projection `{ "source": "sanity", "type": _type }`;
   - HTTP header `Authorization: Bearer <REVALIDATE_SECRET of that project and environment>`;
   - trigger on create, update and delete, on the dataset that environment reads.
-- **Contentful webhooks,** one per project and environment: triggers `Entry.publish` and `Entry.unpublish`, a custom payload `{ "source": "contentful", "type": "{ /payload/sys/contentType/sys/id }" }`, and the same header.
+- **Contentful webhooks,** one per project and environment: triggers `Entry.publish` and `Entry.unpublish`, a custom payload `{ "source": "contentful", "type": "{ /payload/sys/contentType/sys/id }" }`, and the same header A `blogPost` or `person` entry invalidates `posts`, since a post embeds its authors (`person` is the id behind the GraphQL `Person` type: confirm it in Contentful's content model).
 - **GitHub:** the portfolio workflow (`.github/workflows/portfolio.yml`) calls the sites endpoint only, with `{ "source": "github", "repo": "<name>" }`. Each portfolio repo's `PORTFOLIO_REVALIDATE_SECRET` is `yggdrasil`'s Production `REVALIDATE_SECRET`.
 - **Notion** has no webhook here: its posts show once the cache expires (up to about 6 minutes).
 - **Locally or in Docker,** `invalidateByTag` does nothing: there is no Vercel cache to purge.
