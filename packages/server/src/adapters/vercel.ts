@@ -14,10 +14,12 @@ function clientAddress(request: VercelRequest): string {
 /** Mounts a form handler as a Vercel Node function. Vercel has already parsed a JSON body. */
 export function toVercelHandler(handler: (request: FormRequest) => Promise<FormResponse>) {
   return async (request: VercelRequest, response: VercelResponse): Promise<VercelResponse> => {
+    const { authorization } = request.headers;
     const { status, body, headers = {} } = await handler({
       method: request.method ?? '',
       body: request.body,
       ip: clientAddress(request),
+      ...(authorization ? { authorization } : {}),
     });
     Object.entries(headers).forEach(([name, value]) => response.setHeader(name, value));
     return response.status(status).json(body);

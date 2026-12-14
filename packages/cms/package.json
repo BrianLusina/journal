@@ -12,17 +12,22 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
     "@types/node": "^22.16.5",
+    "@types/sanitize-html": "^2.16.0",
     "@vitest/coverage-v8": "^3.2.4",
     "graphql": "^16.0.1",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   },
   "dependencies": {
+    "@brianlusina/media": "workspace:*",
     "@notionhq/client": "^5.22.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "markdown-it": "^15.0.3",
     "notion-to-md": "^3.1.9",
+    "sanitize-html": "^2.18.2",
     "yaml": "^2.9.1"
   }
 }

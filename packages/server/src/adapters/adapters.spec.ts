@@ -61,3 +61,19 @@ describe('toFetchHandler', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('both adapters', () => {
+  it('passes the Authorization header through both adapters', async () => {
+    const handler = vi.fn((_: FormRequest) => Promise.resolve({ status: 200, body: {} }));
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    const req = { method: 'POST', body: {}, headers: { authorization: 'Bearer s3cret' } };
+    await toVercelHandler(handler)(req as unknown as VercelRequest, res as unknown as VercelResponse);
+    await toFetchHandler(handler)(
+      new Request('https://brianlusina.com/api/revalidate', { method: 'POST', body: '{}', headers: { Authorization: 'Bearer s3cret' } }),
+      '203.0.113.7',
+    );
+
+    expect(handler.mock.calls.map(([request]) => request.authorization)).toEqual(['Bearer s3cret', 'Bearer s3cret']);
+  });
+});

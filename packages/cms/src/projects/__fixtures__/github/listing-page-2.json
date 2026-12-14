@@ -1,0 +1,39 @@
+{
+  "data": {
+    "viewer": {
+      "repositories": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOjI="
+        },
+        "nodes": [
+          {
+            "name": "draft-idea",
+            "url": "https://github.com/BrianLusina/draft-idea",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 0,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Draft Idea\ntagline: A short line about Draft Idea\nsummary: What Draft Idea is and why it exists.\nkind: oss\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\ndraft: true\n---\n"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -66,7 +66,10 @@ export function parsePortfolioFile(text: string): Validation<PortfolioFile> {
     return { ok: false, errors: [`The frontmatter is not valid YAML: ${(error as Error).message.split('\n')[0]}`] };
   }
   const result = validatePortfolioFrontmatter(data);
-  return result.ok ? { ok: true, value: { frontmatter: result.value, body: match[2] } } : result;
+  // `in` rather than `result.ok`: the blog compiles this file without strictNullChecks, where a boolean
+  // discriminant doesn't narrow.
+  if ('errors' in result) return result;
+  return { ok: true, value: { frontmatter: result.value, body: match[2] } };
 }
 
 /**

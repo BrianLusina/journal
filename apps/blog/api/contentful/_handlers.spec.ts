@@ -37,6 +37,7 @@ describe('Contentful API routes', () => {
 
       expect(contentfulSource.getPosts).toHaveBeenCalledWith({ limit: 10, cursor: '0', category: 'Wellness', tag: 'Kotlin' });
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({ results: [post('p1')], nextCursor: '1' });
     });
@@ -89,6 +90,7 @@ describe('Contentful API routes', () => {
 
       expect(contentfulSource.getPostBySlug).toHaveBeenCalledWith('hello');
       expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', CACHE);
+      expect(res.setHeader).toHaveBeenCalledWith('Vercel-Cache-Tag', 'posts');
       expect(res.json).toHaveBeenCalledWith({ post: post('hello') });
     });
 
