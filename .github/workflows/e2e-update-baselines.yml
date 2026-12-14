@@ -91,6 +91,8 @@ jobs:
       - name: Commit
         env:
           URL: ${{ needs.resolve.outputs.url }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -99,7 +101,7 @@ jobs:
           git commit -m "test(e2e): update baselines from $URL"
           # Push only if the branch still points at the recorded commit (fails if it moved, was
           # reset or was deleted). The new commit sits on that commit, so this is a fast-forward.
-          git push --force-with-lease="refs/heads/${{ github.head_ref }}:${{ github.event.pull_request.head.sha }}" origin "HEAD:refs/heads/${{ github.head_ref }}"
+          git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin "HEAD:refs/heads/$HEAD_REF"
       - name: Remove the label
         if: always()
         env:
