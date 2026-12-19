@@ -1,12 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, isPreview } from '../sites/fixtures';
 import registry from '../../apps/sites/sites.config.json';
 
 test.use({ site: 'home' });
 
-// The sections come from the CMS sources, so these tests need them configured (Sanity, Notion,
-// Contentful, GitHub): a section with no content renders nothing.
+// Without CMS env (Sanity, Notion, Contentful, GitHub) the section and link tests fail: a section
+// with no content renders nothing. The accessibility test passes either way.
 test.describe('home', () => {
+  const section = (page: Page, name: string) =>
+    page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name }) });
+
   test('shows every section', async ({ page }) => {
     await page.goto('/');
 
@@ -14,37 +18,35 @@ test.describe('home', () => {
     for (const name of ['Experience', 'Featured projects', 'Featured posts', 'Get in touch']) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
     }
-
-    const section = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name }) });
     for (const name of ['Experience', 'Featured projects', 'Featured posts']) {
-      await expect(section(name).getByRole('heading', { level: 3 }).first()).toBeVisible();
+      await expect(section(page, name).getByRole('heading', { level: 3 }).first()).toBeVisible();
     }
   });
 
   test('links projects to folio and posts to the blog, in this environment', async ({ page, baseURL }) => {
     await page.goto('/');
 
-    const projects = page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: 'Featured projects' }) });
-    const posts = page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: 'Featured posts' }) });
-    const projectLink = projects.getByRole('heading', { level: 3 }).first().getByRole('link');
-    const postLink = posts.getByRole('link', { name: 'View all articles' });
-    const projectHref = new URL((await projectLink.getAttribute('href'))!, baseURL);
-    const postsHref = new URL((await postLink.getAttribute('href'))!, baseURL);
+    const hrefOf = async (link: Locator) => new URL((await link.getAttribute('href'))!, baseURL);
+    const projectHref = await hrefOf(section(page, 'Featured projects').getByRole('heading', { level: 3 }).first().getByRole('link'));
+    const posts = section(page, 'Featured posts');
+    const postHref = await hrefOf(posts.getByRole('link').filter({ has: page.getByRole('heading', { level: 3 }) }).first());
+    const allPostsHref = await hrefOf(posts.getByRole('link', { name: 'View all articles' }));
 
     if (isPreview(baseURL!)) {
       expect(projectHref.origin).toBe(new URL(baseURL!).origin);
       expect(projectHref.searchParams.get('site')).toBe('folio');
-      expect(postsHref.host).toBe(registry.environments.staging.blog);
+      for (const href of [postHref, allPostsHref]) expect(href.host).toBe(registry.environments.staging.blog);
     } else {
       // The header's links come from the same registry lookup; reading them avoids a host list.
       const nav = page.getByRole('navigation', { name: 'Sites' });
-      const folio = new URL((await nav.getByRole('link', { name: 'Folio' }).getAttribute('href'))!, baseURL);
-      const blog = new URL((await nav.getByRole('link', { name: 'Blog' }).getAttribute('href'))!, baseURL);
-      expect(projectHref.host).toBe(folio.host);
-      expect(postsHref.host).toBe(blog.host);
+      const folio = await hrefOf(nav.getByRole('link', { name: 'Folio' }));
+      const blog = await hrefOf(nav.getByRole('link', { name: 'Blog' }));
+      expect(projectHref.origin).toBe(folio.origin);
+      for (const href of [postHref, allPostsHref]) expect(href.origin).toBe(blog.origin);
     }
     expect(projectHref.pathname).toMatch(/^\/projects\/[^/]+$/);
-    expect(postsHref.pathname).toBe('/articles');
+    expect(postHref.pathname).toMatch(/^\/article\/[^/]+\/[^/]+$/);
+    expect(allPostsHref.pathname).toBe('/articles');
   });
 
   test('has no accessibility violations', async ({ page }) => {
