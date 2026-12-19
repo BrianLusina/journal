@@ -309,10 +309,14 @@ Cached responses are tagged with the content they show, and a CMS webhook invali
 - **The tags** (`CACHE_TAGS` in `@brianlusina/server`):
   - `posts`: the blog's posts, `[slug]` and search-index routes, through `setPostsCache` in `apps/blog/api/_routes.ts`. A partial answer isn't cached, so it isn't tagged.
   - `projects`: the sites' project pages (P10 and P11 set `Astro.locals.cacheTags`; the middleware sends them as `Vercel-Cache-Tag`).
-  - Only a cacheable response carries tags: a `private, no-store` one has nothing to invalidate. P10 adds `profile`, `experience` and `site-settings`.
+  - `profile`: the Sanity `profile` document (name, headline, bio, social links).
+  - `experience`: the Sanity `experience` documents.
+  - `site-settings`: the Sanity `siteSettings` document (section counts).
+  - Pages: the home page carries all five tags; every page on either site carries `profile` and `site-settings`, since the header and footer show them.
+  - Only a cacheable response carries tags: a `private, no-store` one has nothing to invalidate.
 - **Two endpoints,** because cache tags are scoped to one Vercel project: `POST blog.brianlusina.com/api/revalidate` (the blog project) and `POST brianlusina.com/api/revalidate` (`yggdrasil`), plus their staging hosts. Both mount `createRevalidateHandler`: 405 for anything but `POST`, 503 while `REVALIDATE_SECRET` is unset, 401 without `Authorization: Bearer <REVALIDATE_SECRET>`, 400 for an unknown payload, 502 when the purge fails, and 200 `{ revalidated: [tags] }`. Every answer is `private, no-store`.
 - **Sanity webhooks,** one per Vercel project and environment (four in all), in sanity.io/manage → API → Webhooks:
-  - filter `_type in ["blogPost", "author", "tag", "project"]`;
+  - filter `_type in ["blogPost", "author", "tag", "project", "profile", "experience", "siteSettings"]`;
   - projection `{ "source": "sanity", "type": _type }`;
   - HTTP header `Authorization: Bearer <REVALIDATE_SECRET of that project and environment>`;
   - trigger on create, update and delete, on the dataset that environment reads.
