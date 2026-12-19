@@ -1,0 +1,39 @@
+{
+  "data": {
+    "viewer": {
+      "repositories": {
+        "pageInfo": {
+          "hasNextPage": true,
+          "endCursor": "Y3Vyc29yOjE="
+        },
+        "nodes": [
+          {
+            "name": "journal",
+            "url": "https://github.com/BrianLusina/journal",
+            "isPrivate": false,
+            "isArchived": false,
+            "stargazerCount": 12,
+            "pushedAt": "2026-11-20T10:00:00Z",
+            "defaultBranchRef": {
+              "target": {
+                "oid": "1111111111111111111111111111111111111111"
+              }
+            },
+            "repositoryTopics": {
+              "nodes": [
+                {
+                  "topic": {
+                    "name": "portfolio"
+                  }
+                }
+              ]
+            },
+            "portfolio": {
+              "text": "---\ntitle: Journal\ntagline: A short line about Journal\nsummary: What Journal is and why it exists.\nkind: oss\nstatus: live\nstack:\n  - TypeScript\nyear: 2024\nlastReviewed: 2026-10-01\ncover: docs/cover.png\n---\n\nSee [setup](docs/setup.md) and [the site](https://brianlusina.com).\n\n![Architecture](docs/arch.png)\n"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

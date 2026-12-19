@@ -1,5 +1,5 @@
 import { loadRegistry } from './sites/registry';
-import { createSiteMiddleware } from './middleware';
+import { CACHE_TAG_HEADER, createSiteMiddleware } from './middleware';
 
 const registry = loadRegistry({});
 
@@ -10,7 +10,8 @@ const call = async (
     vercelEnv = 'production',
     degraded = false,
     method = 'GET',
-  }: { cookie?: string; vercelEnv?: string; degraded?: boolean; method?: string } = {},
+    cacheTags,
+  }: { cookie?: string; vercelEnv?: string; degraded?: boolean; method?: string; cacheTags?: string[] } = {},
 ) => {
   const request = new Request(url, { method, headers: cookie ? { cookie } : {} });
   const rewrites: string[] = [];
@@ -24,6 +25,7 @@ const call = async (
       rewrites.push(path);
       // Site.astro marks the page while it renders, before the response comes back.
       if (degraded) context.locals.flagsDegraded = true;
+      if (cacheTags) context.locals.cacheTags = cacheTags;
       return new Response(`page ${path}`, { status: 200, headers: { 'Content-Type': 'text/html' } });
     },
   };
@@ -79,6 +81,21 @@ describe('the sites middleware', () => {
     const { response } = await call('https://brianlusina.com/api/contact', { method });
 
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it("tags a cacheable page with the page's cache tags", async () => {
+    const { response } = await call('https://folio.brianlusina.com/', { cacheTags: ['projects', 'posts'] });
+
+    expect(response.headers.get('Cache-Control')).toBe('s-maxage=300, stale-while-revalidate=86400');
+    expect(response.headers.get(CACHE_TAG_HEADER)).toBe('projects,posts');
+  });
+
+  it('sends no cache tags on an uncached page', async () => {
+    const staging = await call('https://staging.folio.brianlusina.com/', { vercelEnv: 'preview', cacheTags: ['projects'] });
+    const degraded = await call('https://folio.brianlusina.com/', { degraded: true, cacheTags: ['projects'] });
+    const untagged = await call('https://folio.brianlusina.com/');
+
+    for (const { response } of [staging, degraded, untagged]) expect(response.headers.get(CACHE_TAG_HEADER)).toBeNull();
   });
 
   it('edge-caches a HEAD like a GET', async () => {

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/BrianLusina/journal/develop/packages/cms/src/projects/portfolio.schema.json",
+  "title": ".portfolio.md frontmatter",
+  "description": "What a project repo says about itself for brianlusina.com and folio.brianlusina.com. The Markdown after the frontmatter is the write-up.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "tagline", "summary", "kind", "status", "stack", "year", "lastReviewed"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "description": "The project's name, as shown on its card and page." },
+    "tagline": { "type": "string", "minLength": 1, "description": "One line under the title." },
+    "summary": { "type": "string", "minLength": 1, "description": "A short paragraph for the project's card and its page description." },
+    "kind": {
+      "enum": ["oss", "work", "library", "tool", "mobile", "web"],
+      "description": "What sort of project it is: oss, work, library, tool, mobile or web. Folio filters on it."
+    },
+    "status": {
+      "enum": ["live", "maintained", "archived", "wip"],
+      "description": "Where the project stands: live, maintained, archived or wip."
+    },
+    "stack": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Languages, frameworks and services it uses. Folio filters on them."
+    },
+    "year": { "type": "integer", "minimum": 1990, "maximum": 2100, "description": "The year the project started." },
+    "lastReviewed": {
+      "type": "string",
+      "format": "date",
+      "description": "When the write-up was last checked to be true, as YYYY-MM-DD. CI fails once it is more than 6 months old."
+    },
+    "featured": { "type": "boolean", "description": "Show it among the featured projects on brianlusina.com." },
+    "order": { "type": "integer", "description": "Places it before projects without an order, lowest first, instead of newest first." },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Links beyond the repo.",
+      "properties": {
+        "live": { "type": "string", "format": "uri", "pattern": "^https://", "description": "Where it runs (https)." },
+        "docs": { "type": "string", "format": "uri", "pattern": "^https://", "description": "Its documentation (https)." }
+      }
+    },
+    "cover": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+",
+      "description": "An image in this repo, as a path from the repo root, shown on the card and page."
+    },
+    "draft": { "type": "boolean", "description": "Keep it off the sites; it shows only in draft preview." }
+  }
+}

@@ -11,6 +11,7 @@ COPY packages/flags/package.json packages/flags/
 COPY packages/server/package.json packages/server/
 COPY apps/sites/package.json apps/sites/
 COPY packages/ui/package.json packages/ui/
+COPY packages/media/package.json packages/media/
 RUN bun install --frozen-lockfile
 
 COPY . /usr/src/app

@@ -15,6 +15,7 @@
     "build": "bun run --filter blog build",
     "dev:sites": "bun run --filter sites dev",
     "build:sites": "bun run --filter sites build",
+    "act:portfolio": "act pull_request -W .github/workflows/portfolio-selftest.yml",
     "build:dev": "bun run --filter blog build:dev",
     "check:bundle-size": "bun run --filter blog check:bundle-size",
     "preview": "bun run --filter blog preview",
