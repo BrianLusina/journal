@@ -26,7 +26,7 @@ async function isTagOption(dataSourceId: string, tag: string): Promise<boolean> 
 export const notionSource: CMSAdapter = {
   source: 'notion',
 
-  async getPosts({ cursor, limit, category, tag }: CMSPageRequest): Promise<CMSPage> {
+  async getPosts({ cursor, limit, category, tag, featured }: CMSPageRequest): Promise<CMSPage> {
     const dataSourceId = await getDataSourceId();
     if (tag && !(await isTagOption(dataSourceId, tag))) {
       return { items: [], nextCursor: null };
@@ -36,6 +36,7 @@ export const notionSource: CMSAdapter = {
       ? [{ property: NOTION_PROPERTY.categories, multi_select: { contains: category } }]
       : [];
     const tagFilters = tag ? [{ property: NOTION_PROPERTY.tags, multi_select: { contains: tag } }] : [];
+    const featuredFilters = featured ? [{ property: NOTION_PROPERTY.featured, checkbox: { equals: true } }] : [];
 
     // One page per call: the caller follows nextCursor, so no call reads from the start.
     const result = await notion.dataSources.query({
@@ -45,7 +46,7 @@ export const notionSource: CMSAdapter = {
       sorts: [{ property: NOTION_PROPERTY.published, direction: 'descending' }],
       // The SDK models each property filter as a discriminated union; building the whole filter
       // here keeps that type information.
-      filter: { and: [...listedFilters, ...categoryFilters, ...tagFilters] },
+      filter: { and: [...listedFilters, ...categoryFilters, ...tagFilters, ...featuredFilters] },
     });
 
     return { items: mapPages(result.results), nextCursor: result.has_more ? result.next_cursor : null };

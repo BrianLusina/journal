@@ -135,6 +135,17 @@ describe('createMergedFeed', () => {
     expect(n.getPosts).toHaveBeenCalledWith(expect.objectContaining({ category: 'Travel', tag: 'personalGrowth' }));
   });
 
+  it('forwards featured to every source', async () => {
+    const c = contentful();
+    const n = notion();
+    const feed = createMergedFeed([c, n], { featured: true });
+
+    await feed.load(1);
+
+    expect(c.getPosts).toHaveBeenCalledWith(expect.objectContaining({ featured: true }));
+    expect(n.getPosts).toHaveBeenCalledWith(expect.objectContaining({ featured: true }));
+  });
+
   it('serializes overlapping loads so a cursor is never fetched twice', async () => {
     const c = contentful();
     const feed = createMergedFeed([c]);
