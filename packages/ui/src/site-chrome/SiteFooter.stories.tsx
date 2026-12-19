@@ -23,3 +23,16 @@ export const WithCookieSettings: StoryFn<typeof SiteFooter> = () => (
     <CookieSettingsButton />
   </SiteFooter>
 );
+
+export const WithSocialLinks: StoryFn<typeof SiteFooter> = () => (
+  <SiteFooter
+    links={links}
+    current="home"
+    privacyHref="#privacy"
+    contactHref="#contact"
+    social={[
+      { label: 'GitHub', href: 'https://github.com/brianlusina' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/brianlusina' },
+    ]}
+  />
+);
