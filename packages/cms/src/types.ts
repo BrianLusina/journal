@@ -49,6 +49,11 @@ export type UnifiedPost = {
 export type CMSPostFilter = {
   category?: string;
   tag?: string;
+  /**
+   * Only posts flagged featured. A source without the field fails this query, so callers treat a
+   * failure as no flagged posts.
+   */
+  featured?: true;
 };
 
 /**
