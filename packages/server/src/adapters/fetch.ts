@@ -7,7 +7,13 @@ import type { FormRequest, FormResponse } from '../forms/handler';
 export function toFetchHandler(handler: (request: FormRequest) => Promise<FormResponse>) {
   return async (request: Request, ip: string): Promise<Response> => {
     const body: unknown = await request.json().catch(() => undefined);
-    const { status, body: answer, headers = {} } = await handler({ method: request.method, body, ip });
+    const authorization = request.headers.get('authorization');
+    const { status, body: answer, headers = {} } = await handler({
+      method: request.method,
+      body,
+      ip,
+      ...(authorization ? { authorization } : {}),
+    });
     return new Response(JSON.stringify(answer), {
       status,
       headers: { ...headers, 'Content-Type': 'application/json' },

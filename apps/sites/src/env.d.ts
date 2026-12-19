@@ -12,6 +12,8 @@ declare namespace App {
     rewritten?: boolean;
     /** Set by Site.astro when a flag provider was skipped, so the page isn't edge-cached. */
     flagsDegraded?: boolean;
+    /** The cache tags (CACHE_TAGS in @brianlusina/server) of the content a page shows, sent on cached responses. */
+    cacheTags?: string[];
   }
 }
 

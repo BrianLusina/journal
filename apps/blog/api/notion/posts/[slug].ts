@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { notionSource, isNotionConfigured } from '@brianlusina/cms/server';
-import { methodNotAllowed, POSTS_CACHE_CONTROL } from '../../_routes';
+import { methodNotAllowed, setPostsCache } from '../../_routes';
 
 export default async function handler(
   request: VercelRequest,
@@ -26,7 +26,7 @@ export default async function handler(
       return response.status(404).json({ error: 'Post not found' });
     }
 
-    response.setHeader('Cache-Control', POSTS_CACHE_CONTROL);
+    setPostsCache(response);
 
     return response.status(200).json({ post });
   } catch (error) {

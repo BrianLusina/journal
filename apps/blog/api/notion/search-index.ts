@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { notionSource, isNotionConfigured } from '@brianlusina/cms/server';
-import { methodNotAllowed, POSTS_CACHE_CONTROL, SEARCH_DOCUMENTS_HEADER } from '../_routes';
+import { methodNotAllowed, setPostsCache, SEARCH_DOCUMENTS_HEADER } from '../_routes';
 
 /** Every listed post, for the search index, without bodies. */
 export default async function handler(
@@ -18,7 +18,7 @@ export default async function handler(
   try {
     const results = await notionSource.getSearchIndex();
 
-    response.setHeader('Cache-Control', POSTS_CACHE_CONTROL);
+    setPostsCache(response);
     response.setHeader(SEARCH_DOCUMENTS_HEADER, String(results.length));
     return response.status(200).json({ results });
   } catch (error) {
