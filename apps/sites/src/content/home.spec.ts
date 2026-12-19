@@ -1,0 +1,134 @@
+import { SITE_DEFAULTS, type ExperienceEntry, type Profile, type SiteSettings } from '@brianlusina/cms/site';
+import type { UnifiedProject } from '@brianlusina/cms/projects';
+import type { UnifiedPost } from '@brianlusina/cms';
+import { DEFAULT_NAME, loadHome, type HomeDeps } from './home';
+
+const profile = {
+  name: 'Brian L',
+  headline: 'Profile headline',
+  shortBio: 'Profile bio',
+  workingWith: ['Rust'],
+  socialLinks: [],
+} as unknown as Profile;
+const settings: SiteSettings = { ...SITE_DEFAULTS, hero: {}, nav: [] };
+const experience = [{ id: 'e1' }] as ExperienceEntry[];
+const projects = [{ id: 'pr1' }] as UnifiedProject[];
+const posts = [
+  { id: 'a', slug: 'a', title: 'A', category: 'Eng', publishDate: '2026-01-01', thumbnail: { url: 'u' } },
+  { id: 'b', slug: 'b', title: 'B', publishDate: '2026-01-02' },
+] as UnifiedPost[];
+
+const deps = (over: Partial<HomeDeps> = {}): HomeDeps => ({
+  getProfile: async () => profile,
+  getExperience: async () => experience,
+  getSiteSettings: async () => settings,
+  loadProjects: async () => ({ items: projects, errors: [] }),
+  loadFeaturedPosts: async () => ({ items: posts, errors: [] }),
+  thumbnail: async post => (post.thumbnail ? 'thumb' : undefined),
+  ...over,
+});
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('loadHome', () => {
+  it('builds every section from its source', async () => {
+    const home = await loadHome(deps());
+
+    expect(home).toEqual({
+      name: 'Brian L',
+      hero: { headline: 'Profile headline', intro: 'Profile bio', workingWith: ['Rust'] },
+      experience,
+      projects,
+      posts: [
+        { id: 'a', slug: 'a', title: 'A', category: 'Eng', publishDate: '2026-01-01', thumbnail: 'thumb' },
+        { id: 'b', slug: 'b', title: 'B', category: '', publishDate: '2026-01-02' },
+      ],
+      degraded: false,
+    });
+  });
+
+  it('prefers the hero from Site settings', async () => {
+    const home = await loadHome(deps({ getSiteSettings: async () => ({ ...settings, hero: { headline: 'H', intro: 'I' } }) }));
+
+    expect(home.hero).toEqual({ headline: 'H', intro: 'I', workingWith: ['Rust'] });
+  });
+
+  it('uses the counts from Site settings', async () => {
+    const loadFeaturedPosts = vi.fn(async () => ({ items: posts, errors: [] }));
+    const many = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, updatedAt: `2026-01-0${i + 1}`, draft: false })) as UnifiedProject[];
+
+    const home = await loadHome(
+      deps({
+        getSiteSettings: async () => ({ ...settings, featuredPosts: 3, featuredProjects: 2 }),
+        loadFeaturedPosts,
+        loadProjects: async () => ({ items: many, errors: [] }),
+      }),
+    );
+
+    expect(loadFeaturedPosts).toHaveBeenCalledWith(3);
+    expect(home.projects.map(p => p.id)).toEqual(['p3', 'p2']);
+  });
+
+  it('shows the default name and is degraded without a profile', async () => {
+    const home = await loadHome(deps({ getProfile: async () => null }));
+
+    expect(home.name).toBe(DEFAULT_NAME);
+    expect(home.hero).toEqual({ workingWith: [] });
+    expect(home.degraded).toBe(true);
+  });
+
+  it.each([
+    ['getProfile', 'profile'],
+    ['getExperience', 'experience'],
+    ['loadProjects', 'projects'],
+    ['loadFeaturedPosts', 'posts'],
+  ] as const)('hides a section and is degraded when %s rejects', async (key, section) => {
+    const home = await loadHome(deps({ [key]: async () => Promise.reject(new Error('down')) }));
+
+    expect(home.degraded).toBe(true);
+    if (section === 'profile') expect(home.name).toBe(DEFAULT_NAME);
+    else expect(home[section]).toEqual([]);
+  });
+
+  it('falls back to defaults and is degraded when Site settings reject', async () => {
+    const loadFeaturedPosts = vi.fn(async () => ({ items: posts, errors: [] }));
+
+    const home = await loadHome(deps({ getSiteSettings: async () => Promise.reject(new Error('down')), loadFeaturedPosts }));
+
+    expect(loadFeaturedPosts).toHaveBeenCalledWith(SITE_DEFAULTS.featuredPosts);
+    expect(home.degraded).toBe(true);
+  });
+
+  it('is degraded when posts report source errors', async () => {
+    const home = await loadHome(deps({ loadFeaturedPosts: async () => ({ items: posts, errors: [new Error('notion')] }) }));
+
+    expect(home.posts).toHaveLength(2);
+    expect(home.degraded).toBe(true);
+  });
+
+  it('logs project content errors without degrading', async () => {
+    const error = new Error('bad .portfolio.md');
+
+    const home = await loadHome(deps({ loadProjects: async () => ({ items: projects, errors: [error] }) }));
+
+    expect(home.degraded).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), error);
+  });
+
+  it('drops a thumbnail that fails to resolve, never rejecting', async () => {
+    const home = await loadHome(deps({ thumbnail: async () => Promise.reject(new Error('x')) }));
+
+    expect(home.posts.map(p => p.thumbnail)).toEqual([undefined, undefined]);
+  });
+
+  it('never rejects', async () => {
+    const down = async () => Promise.reject(new Error('down'));
+
+    await expect(
+      loadHome(deps({ getProfile: down, getExperience: down, getSiteSettings: down, loadProjects: down, loadFeaturedPosts: down })),
+    ).resolves.toMatchObject({ degraded: true, posts: [], projects: [], experience: [] });
+  });
+});
