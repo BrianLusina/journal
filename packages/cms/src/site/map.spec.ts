@@ -84,6 +84,12 @@ describe('toExperience', () => {
     expect(result.map(entry => entry.id)).toEqual(['ok']);
   });
 
+  it('drops a url that is not https', () => {
+    const urls = ['javascript:alert(1)', 'http://x', 'not a url', 'https://acme.example/'].map(url => toExperience([experience({ url })])[0].url);
+
+    expect(urls).toEqual([undefined, undefined, undefined, 'https://acme.example/']);
+  });
+
   it('turns null optional fields into undefined or empty arrays', () => {
     expect(toExperience([experience()])).toEqual([
       {

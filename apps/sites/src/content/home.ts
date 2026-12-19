@@ -11,6 +11,7 @@ import {
 } from '@brianlusina/cms/site';
 import { cloudinaryFromEnv, createIngest } from '@brianlusina/media/server';
 import { createThumbnailResolver } from './thumbnail';
+import { CONTENT_TIMEOUT_MS, withTimeout } from './timeout';
 
 export const DEFAULT_NAME = 'Brian Lusina';
 
@@ -42,6 +43,8 @@ export type HomeDeps = {
   thumbnail: (post: UnifiedPost) => Promise<string | undefined>;
 };
 
+const budget = <T>(read: Promise<T>, label: string) => withTimeout(read, CONTENT_TIMEOUT_MS, label);
+
 const defaultSettings = (): SiteSettings => ({ ...SITE_DEFAULTS, hero: {}, nav: [] });
 
 /**
@@ -57,23 +60,30 @@ export async function loadHome(deps: HomeDeps): Promise<HomeContent> {
 
   let settings = defaultSettings();
   try {
-    settings = await deps.getSiteSettings('home');
+    settings = await budget(deps.getSiteSettings('home'), 'Site settings read');
   } catch (error) {
     fail('Site settings read', error);
   }
 
   const [profile, experience, projects, posts] = await Promise.allSettled([
-    deps.getProfile(),
-    deps.getExperience(),
-    deps.loadProjects(),
-    deps.loadFeaturedPosts(settings.featuredPosts),
+    budget(deps.getProfile(), 'Profile read'),
+    budget(deps.getExperience(), 'Experience read'),
+    budget(deps.loadProjects(), 'Projects load'),
+    budget(deps.loadFeaturedPosts(settings.featuredPosts), 'Posts load'),
   ]);
 
   if (profile.status === 'rejected') fail('Profile read', profile.reason);
-  else if (!profile.value) degraded = true;
+  else if (!profile.value) {
+    degraded = true;
+    console.error('Home: no Profile document');
+  }
   if (experience.status === 'rejected') fail('Experience read', experience.reason);
   if (projects.status === 'rejected') fail('Projects load', projects.reason);
-  else for (const error of projects.value.errors) console.error('Home: project content error', error);
+  else {
+    for (const error of projects.value.errors) console.error('Home: project content error', error);
+    if (projects.value.sourceErrors.length) degraded = true;
+    for (const error of projects.value.sourceErrors) console.error('Home: project source failed', error);
+  }
   if (posts.status === 'rejected') fail('Posts load', posts.reason);
   else if (posts.value.errors.length) {
     degraded = true;

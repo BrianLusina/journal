@@ -1,6 +1,7 @@
 import { SITE_DEFAULTS, type ExperienceEntry, type Profile, type SiteSettings } from '@brianlusina/cms/site';
 import type { UnifiedProject } from '@brianlusina/cms/projects';
 import type { UnifiedPost } from '@brianlusina/cms';
+import { CONTENT_TIMEOUT_MS } from './timeout';
 import { DEFAULT_NAME, loadHome, type HomeDeps } from './home';
 
 const profile = {
@@ -22,7 +23,7 @@ const deps = (over: Partial<HomeDeps> = {}): HomeDeps => ({
   getProfile: async () => profile,
   getExperience: async () => experience,
   getSiteSettings: async () => settings,
-  loadProjects: async () => ({ items: projects, errors: [] }),
+  loadProjects: async () => ({ items: projects, errors: [], sourceErrors: [] }),
   loadFeaturedPosts: async () => ({ items: posts, errors: [] }),
   thumbnail: async post => (post.thumbnail ? 'thumb' : undefined),
   ...over,
@@ -64,7 +65,7 @@ describe('loadHome', () => {
       deps({
         getSiteSettings: async () => ({ ...settings, featuredPosts: 3, featuredProjects: 2 }),
         loadFeaturedPosts,
-        loadProjects: async () => ({ items: many, errors: [] }),
+        loadProjects: async () => ({ items: many, errors: [], sourceErrors: [] }),
       }),
     );
 
@@ -112,10 +113,42 @@ describe('loadHome', () => {
   it('logs project content errors without degrading', async () => {
     const error = new Error('bad .portfolio.md');
 
-    const home = await loadHome(deps({ loadProjects: async () => ({ items: projects, errors: [error] }) }));
+    const home = await loadHome(deps({ loadProjects: async () => ({ items: projects, errors: [error], sourceErrors: [] }) }));
 
     expect(home.degraded).toBe(false);
     expect(console.error).toHaveBeenCalledWith(expect.any(String), error);
+  });
+
+  it('is degraded when a project source fails while another succeeds', async () => {
+    const error = new Error('github down');
+
+    const home = await loadHome(deps({ loadProjects: async () => ({ items: projects, errors: [], sourceErrors: [error] }) }));
+
+    expect(home.projects).toEqual(projects);
+    expect(home.degraded).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), error);
+  });
+
+  it('logs when Sanity gives no Profile', async () => {
+    await loadHome(deps({ getProfile: async () => null }));
+
+    expect(console.error).toHaveBeenCalledWith('Home: no Profile document');
+  });
+
+  it('hides a section and is degraded when its read exceeds the budget', async () => {
+    vi.useFakeTimers();
+    try {
+      const never = () => new Promise<never>(() => {});
+      const pending = loadHome(deps({ getExperience: never }));
+      await vi.advanceTimersByTimeAsync(CONTENT_TIMEOUT_MS);
+      const home = await pending;
+
+      expect(home.experience).toEqual([]);
+      expect(home.degraded).toBe(true);
+      expect(console.error).toHaveBeenCalledWith('Home: Experience read failed', expect.objectContaining({ message: expect.stringContaining('timed out') }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('drops a thumbnail that fails to resolve, never rejecting', async () => {

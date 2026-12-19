@@ -28,10 +28,11 @@ export async function loadProjects(adapters: ProjectAdapter[], options: { previe
 
   const items: UnifiedProject[] = [];
   const errors: Error[] = [];
+  const sourceErrors: Error[] = [];
   const seen = new Set<string>();
   for (const result of results) {
     if (result.status === 'rejected') {
-      errors.push(asError(result.reason));
+      sourceErrors.push(asError(result.reason));
       continue;
     }
     errors.push(...result.value.errors);
@@ -46,7 +47,7 @@ export async function loadProjects(adapters: ProjectAdapter[], options: { previe
       items.push(project);
     }
   }
-  return { items: sortProjects(items), errors };
+  return { items: sortProjects(items), errors, sourceErrors };
 }
 
 /**

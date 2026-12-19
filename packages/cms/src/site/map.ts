@@ -63,7 +63,7 @@ export function toExperience(docs: SanityExperience[]): ExperienceEntry[] {
       summary: text(doc.summary),
       highlights: strings(doc.highlights),
       stack: strings(doc.stack),
-      url: text(doc.url),
+      url: doc.url && isHttps(doc.url) ? doc.url : undefined,
     });
   }
   return entries;

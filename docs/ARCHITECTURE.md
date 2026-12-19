@@ -113,7 +113,7 @@ Every source maps its content onto `UnifiedPost` (`packages/cms/src/types.ts`; t
 interface CMSAdapter {
   readonly source: CMSSource;
   // Next page of posts, newest first by publish date. Pass the previous page's nextCursor.
-  getPosts(request: { cursor?: string; limit: number; category?: string; tag?: string }): Promise<{ items: UnifiedPost[]; nextCursor: string | null }>;
+  getPosts(request: { cursor?: string; limit: number; category?: string; tag?: string; featured?: boolean }): Promise<{ items: UnifiedPost[]; nextCursor: string | null }>;
   getPostBySlug(slug: string): Promise<UnifiedPost | null>;
   // Every listed post without its body, for the search index (see Search).
   getSearchIndex(): Promise<UnifiedPost[]>;
@@ -172,7 +172,7 @@ Studio's schema lives in `studio/schemaTypes/`. `packages/cms` can't import it (
 
 `packages/cms/src/aggregator.ts` holds the multi-source logic as plain async functions, testable without React:
 
-- **`createMergedFeed(adapters, { category?, tag? })`** returns a feed with `load(count)`, which resolves to the first `count` posts across all sources, newest first.
+- **`createMergedFeed(adapters, { category?, tag?, featured? })`** returns a feed with `load(count)`, which resolves to the first `count` posts across all sources, newest first.
   - Every adapter returns its posts newest first, so the feed is a k-way merge: it keeps a cursor and a buffer per source and only fetches a source's next page when its buffer runs out. A larger `count` reads on from where the feed stopped and never refetches.
   - Loads are serialized, so overlapping calls never fetch the same cursor twice.
   - `hasMore` is true while any source has buffered or unread posts.
@@ -357,8 +357,9 @@ Cached responses are tagged with the content they show, and a CMS webhook invali
 - **Home's data:** `src/content/home.ts` loads everything the page shows, straight from the sources and not through the blog's API.
   - **Sources:** Profile, Experience and Site settings come from Sanity (`@brianlusina/cms/site`; Experience is one type with a `kind` of `role`, `education` or `certification`). Projects come from the GitHub portfolio source and from Sanity (`@brianlusina/cms/projects`); a source whose variables are missing is skipped. Posts come from the Notion, Contentful and Sanity sources. A Notion post's thumbnail goes through Cloudinary, because Notion's hosted files are signed URLs that expire within the hour; without Cloudinary it shows the card's placeholder.
   - **Featured rule:** take items marked `featured`, newest first (`publishDate` for posts, `updatedAt` for projects). If there are fewer than the count, fill with the newest unmarked items. A source without a `featured` field only contributes to the fill. The counts come from Site settings (integers 0 to 12; posts default to 5, projects to 6; anything else uses the default, and 0 hides the section). Posts filter on `featured` at each source and select in memory, so the blog's own queries are unchanged.
-  - **Degradation:** each source fails on its own. A section with no content renders nothing, so a failed source hides its section and the rest of the page still renders. A failed source (a rejected load, or a post source that failed) sets `locals.contentDegraded`, and the page is then `private, no-store`, like `flagsDegraded`, so no reader gets a partial page from the cache. Content errors (a bad `.portfolio.md`, a duplicate slug) are logged only, since one bad file would otherwise switch caching off for good.
+  - **Degradation:** each source fails on its own. A section with no content renders nothing, so a failed source hides its section and the rest of the page still renders. A failed source (a rejected load, a project or post source that failed, or a read that takes longer than 2 s, `src/content/timeout.ts`) sets `locals.contentDegraded`, and the page is then `private, no-store`, like `flagsDegraded`, so no reader gets a partial page from the cache. Content errors (a bad `.portfolio.md`, a duplicate slug) are logged only, since one bad file would otherwise switch caching off for good.
   - **Links:** every link to another site comes from `siteUrl`. A project card links to folio's `/projects/<slug>`, a post card to the blog's `/article/<id>/<slug>`, and "View all articles" to `/articles`.
+  - **Nav labels:** Site settings can relabel the Home, Folio and Blog links (the hrefs still come from `siteUrl`). Relabelling them means updating `e2e/sites/chrome.spec.ts` and `e2e/home/home.spec.ts`, which expect the current labels.
   - **Order:** Notion's `Featured` checkbox and Contentful's `featured` field must exist before production deploys the home page; until then a featured query against that source fails, and its posts are left out.
 - **Styling:** Tailwind 3 through PostCSS with the `@brianlusina/ui` preset. The layout inlines `themeScript`, so the theme matches the blog's before first paint.
 - **Adapter seam:** `astro.config.mjs` names the adapter on one line (`const adapter = vercel()`). Self-hosting changes that line to `@astrojs/node`; nothing else depends on Vercel.

@@ -31,9 +31,10 @@ export type UnifiedProject = {
   bodyHtml: string;
 };
 
-export type ProjectList = { items: UnifiedProject[]; errors: Error[] };
+/** `errors` are content problems (a bad file, a duplicate slug); `sourceErrors` are sources that failed to load. */
+export type ProjectList = { items: UnifiedProject[]; errors: Error[]; sourceErrors: Error[] };
 
 export interface ProjectAdapter {
   readonly source: ProjectSource;
-  getProjects(options?: { preview?: boolean }): Promise<ProjectList>;
+  getProjects(options?: { preview?: boolean }): Promise<Omit<ProjectList, 'sourceErrors'>>;
 }

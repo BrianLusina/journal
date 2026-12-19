@@ -24,6 +24,13 @@ describe('FeaturedPosts', () => {
     expect(screen.getByRole('link', { name: /Second post/ })).toHaveAttribute('href', 'https://blog.example.com/article/p2/second');
   });
 
+  it('shows the publish date as the blog does, not as an ISO string', () => {
+    render(<FeaturedPosts posts={[post({ publishDate: '2026-03-14T09:00:00.000Z' })]} {...props} />);
+
+    expect(screen.getByText('March 14, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('2026-03-14T09:00:00.000Z')).not.toBeInTheDocument();
+  });
+
   it("links View all articles to the blog's articles page", () => {
     render(<FeaturedPosts posts={[post()]} {...props} />);
 
