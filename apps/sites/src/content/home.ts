@@ -109,8 +109,9 @@ export async function loadHome(deps: HomeDeps): Promise<HomeContent> {
         title: post.title,
         category: post.category ?? '',
         publishDate: post.publishDate,
-        thumbnail: await deps.thumbnail(post).catch(error => {
-          console.error(`Home: thumbnail of post ${post.id} failed`, error);
+        // Budgeted like the reads; a failed or slow image falls back to the placeholder.
+        thumbnail: await budget(deps.thumbnail(post), `Thumbnail of post ${post.id}`).catch(error => {
+          fail(`Thumbnail of post ${post.id}`, error);
           return undefined;
         }),
       })),

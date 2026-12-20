@@ -151,10 +151,32 @@ describe('loadHome', () => {
     }
   });
 
-  it('drops a thumbnail that fails to resolve, never rejecting', async () => {
+  it('drops a thumbnail that fails to resolve and is degraded, never rejecting', async () => {
     const home = await loadHome(deps({ thumbnail: async () => Promise.reject(new Error('x')) }));
 
     expect(home.posts.map(p => p.thumbnail)).toEqual([undefined, undefined]);
+    expect(home.degraded).toBe(true);
+  });
+
+  it('is not degraded by a post that has no thumbnail', async () => {
+    const home = await loadHome(deps({ thumbnail: async () => undefined }));
+
+    expect(home.posts.map(p => p.thumbnail)).toEqual([undefined, undefined]);
+    expect(home.degraded).toBe(false);
+  });
+
+  it('drops a thumbnail and is degraded when it exceeds the budget', async () => {
+    vi.useFakeTimers();
+    try {
+      const pending = loadHome(deps({ thumbnail: () => new Promise<never>(() => {}) }));
+      await vi.advanceTimersByTimeAsync(CONTENT_TIMEOUT_MS);
+      const home = await pending;
+
+      expect(home.posts.map(p => p.thumbnail)).toEqual([undefined, undefined]);
+      expect(home.degraded).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never rejects', async () => {

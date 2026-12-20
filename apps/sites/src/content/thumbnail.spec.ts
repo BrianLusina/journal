@@ -59,16 +59,35 @@ describe('createThumbnailResolver', () => {
     fetchMock.mockRestore();
   });
 
+  it.each([
+    ['another host', 'http://127.0.0.1:8080/cover.png?X-Amz-Signature=a'],
+    ['a look-alike host', 'https://prod-files-secure.s3.us-west-2.amazonaws.com.evil.test/c.png?X-Amz-Signature=a'],
+    ['plain http', 'http://prod-files-secure.s3.us-west-2.amazonaws.com/ws/c.png?X-Amz-Signature=a'],
+  ])('never fetches a signed URL on %s, using it as is', async (_, url) => {
+    const ingest = vi.fn();
+
+    expect(await createThumbnailResolver({ cloudName: 'demo', ingest })(post(url))).toBe(url);
+    expect(ingest).not.toHaveBeenCalled();
+  });
+
+  it('refuses redirects when loading', async () => {
+    const ingest = vi.fn<Ingest>(async ({ publicId }) => ({ publicId, uploaded: true }));
+    await createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Uint8Array([1])));
+
+    await ingest.mock.calls[0][0].load();
+
+    expect(fetchMock).toHaveBeenCalledWith(signed('one'), expect.objectContaining({ redirect: 'error' }));
+    fetchMock.mockRestore();
+  });
+
   it('drops a signed Notion URL without Cloudinary', async () => {
     expect(await createThumbnailResolver()(post(signed('one')))).toBeUndefined();
   });
 
-  it('drops the thumbnail when ingest fails', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('rejects when ingest fails, so the caller can degrade the page', async () => {
     const ingest = vi.fn().mockRejectedValue(new Error('boom'));
 
-    expect(await createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')))).toBeUndefined();
-    expect(error).toHaveBeenCalled();
-    error.mockRestore();
+    await expect(createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')))).rejects.toThrow('boom');
   });
 });
