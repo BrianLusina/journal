@@ -17,6 +17,10 @@ describe('findForbidden with SECRET_RULES', () => {
     expect(rules(pem)).toEqual(['private-key']);
   });
 
+  it.each([['\\n'], ['\\\\n'], ['\\r\\n']])('finds a private key whose header is followed by the escaped newline %s', (sep) => {
+    expect(rules(`"-----BEGIN PRIVATE KEY-----${sep}${'MIIB'.repeat(8)}"`)).toEqual(['private-key']);
+  });
+
   it('does not match the regex text of a private-key check', () => {
     expect(rules('/-----(BEGIN|END) PRIVATE KEY-----/')).toEqual([]);
   });

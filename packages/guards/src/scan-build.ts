@@ -1,22 +1,33 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { PLACEHOLDER_RULES, SECRET_RULES, findForbidden } from './forbidden';
 
 type Target = { dir: string; rules: 'secrets' | 'all' };
 
 const listFiles = async (dir: string): Promise<string[]> => {
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const names = await readdir(dir);
   const nested = await Promise.all(
-    entries.map((e) => (e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)])),
+    names.map(async (name) => {
+      const path = join(dir, name);
+      return (await stat(path)).isDirectory() ? listFiles(path) : [path];
+    }),
   );
   return nested.flat();
+};
+
+const listBuildFiles = async (dir: string): Promise<string[]> => {
+  const files = await listFiles(dir).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' && error.path === dir) return [];
+    throw error;
+  });
+  if (files.length === 0) throw new Error(`No build output in ${dir}`);
+  return files;
 };
 
 export const scanBuild = async (targets: readonly Target[]): Promise<{ file: string; rule: string }[]> => {
   const found: { file: string; rule: string }[] = [];
   for (const { dir, rules } of targets) {
-    const files = await listFiles(dir);
-    if (files.length === 0) throw new Error(`No build output in ${dir}`);
+    const files = await listBuildFiles(dir);
     const all = [...SECRET_RULES, ...PLACEHOLDER_RULES];
     for (const file of files) {
       const data = await readFile(file);
@@ -39,12 +50,12 @@ export const main = async (root: string): Promise<number> => {
   return found.length > 0 ? 1 : 0;
 };
 
+export const runCli = (root: string): Promise<number> =>
+  main(root).catch((error: Error) => {
+    console.error(error.message);
+    return 1;
+  });
+
 if (require.main === module) {
-  main(resolve(__dirname, '../../..')).then(
-    (code) => process.exit(code),
-    (error: Error) => {
-      console.error(error.message);
-      process.exit(1);
-    },
-  );
+  runCli(resolve(__dirname, '../../..')).then((code) => process.exit(code));
 }
