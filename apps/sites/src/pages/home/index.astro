@@ -33,7 +33,7 @@ const from = { env: Astro.locals.site?.env ?? 'production', origin: Astro.url.or
     <ExperienceTimeline entries={content.experience} />
     <FeaturedProjects
       projects={content.projects}
-      projectHref={slug => siteUrl('folio', `/projects/${slug}`, from, registry)}
+      projectHref={slug => siteUrl('folio', `/projects/${encodeURIComponent(slug)}`, from, registry)}
       allHref={siteUrl('folio', '/', from, registry)}
     />
     <FeaturedPosts

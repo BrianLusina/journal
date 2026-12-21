@@ -105,6 +105,35 @@ describe('loadProjects', () => {
   it('rejects when every source fails', async () =>
     expect(loadProjects([failing('github', 'first'), failing('sanity', 'second')])).rejects.toThrow('first'));
 
+  it('reports a source that runs past timeoutMs, and keeps the others', async () => {
+    vi.useFakeTimers();
+    try {
+      const slow: ProjectAdapter = { source: 'github', getProjects: vi.fn(() => new Promise<never>(() => {})) };
+      const list = loadProjects([slow, adapter('sanity', [project({ title: 'Koin', source: 'sanity' })])], { timeoutMs: 1500 });
+      await vi.advanceTimersByTimeAsync(1500);
+      const result = await list;
+      expect(result.items.map(p => p.title)).toEqual(['Koin']);
+      expect(result.sourceErrors.map(e => e.message)).toEqual(['github projects timed out after 1500 ms']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for a source without timeoutMs', async () => {
+    vi.useFakeTimers();
+    try {
+      const late: ProjectAdapter = {
+        source: 'github',
+        getProjects: () => new Promise(resolve => setTimeout(() => resolve({ items: [project({ title: 'Late' })], errors: [] }), 60_000)),
+      };
+      const list = loadProjects([late]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await list).items.map(p => p.title)).toEqual(['Late']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lists nothing without sources', async () => expect(loadProjects([])).resolves.toEqual({ items: [], errors: [], sourceErrors: [] }));
 });
 

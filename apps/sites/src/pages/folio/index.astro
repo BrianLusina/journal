@@ -1,10 +1,58 @@
 ---
 import Site from '../../layouts/Site.astro';
+import { CACHE_TAGS } from '@brianlusina/server';
+import { ProjectCard } from '../../components/projects/ProjectCard';
+import { ProjectFilterBar } from '../../components/projects/ProjectFilterBar';
+import { folioDepsFromEnv, loadFolio } from '../../content/folio';
+import { applyFilters, filterOptions, parseFilters } from '../../projects/filters';
+
+const content = await loadFolio(folioDepsFromEnv());
+Astro.locals.cacheTags = [CACHE_TAGS.projects];
+// Never clears what the layout's chrome load may have set.
+Astro.locals.contentDegraded ||= content.degraded;
+
+const options = filterOptions(content.projects);
+const current = parseFilters(Astro.url.searchParams, options);
+const shown = applyFilters(content.projects, current);
+const isProduction = Astro.locals.site?.env === 'production';
 ---
 
 <Site site="folio" title="Folio">
   <main class="max-w-7xl mx-auto px-4 py-24">
     <h1 class="text-4xl font-bold">Folio</h1>
-    <p class="mt-4 text-muted-foreground">Coming soon.</p>
+    {
+      content.projects.length === 0 ? (
+        <p class="mt-4 text-muted-foreground">
+          {content.degraded ? "Projects couldn't be loaded right now." : 'No projects yet.'}
+        </p>
+      ) : (
+        <>
+          {content.degraded && (
+            <p role="status" class="mt-6 text-muted-foreground">
+              Some projects couldn't be loaded right now.
+            </p>
+          )}
+          <ProjectFilterBar
+            client:load
+            options={options}
+            current={current}
+            isProduction={isProduction}
+            measurementId={import.meta.env.PUBLIC_GA_MEASUREMENT_ID}
+          />
+          <p class="mt-6 text-muted-foreground">{shown.length === 1 ? '1 project' : `${shown.length} projects`}</p>
+          {shown.length === 0 ? (
+            <p class="mt-4">
+              No projects match these filters. <a href="/" class="underline underline-offset-4">Clear filters</a>
+            </p>
+          ) : (
+            <ul aria-label="Projects" class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {shown.map(project => (
+                <ProjectCard project={project} href={`/projects/${encodeURIComponent(project.slug)}`} headingLevel={2} />
+              ))}
+            </ul>
+          )}
+        </>
+      )
+    }
   </main>
 </Site>

@@ -44,7 +44,7 @@ beforeEach(() => {
   calls = [];
   loaded.length = 0;
   ingest = vi.fn<Ingest>(async ({ publicId, load }: IngestImage) => {
-    loaded.push({ publicId, ...(await load()) });
+    loaded.push({ publicId, ...(await load(new AbortController().signal)) });
     return { publicId, uploaded: true };
   });
 });

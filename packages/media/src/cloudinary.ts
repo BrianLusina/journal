@@ -36,12 +36,19 @@ export function stableImageId({ repo, path, oid }: { repo: string; path: string;
   return `github/${slug(repo)}/${slug(path.replace(/\.[^./]*$/, ''))}-${oid.slice(0, 12)}`;
 }
 
-export type IngestImage = { publicId: string; load: () => Promise<{ bytes: Uint8Array; contentType: string }> };
-export type Ingest = (image: IngestImage) => Promise<{ publicId: string; uploaded: boolean }>;
+export type IngestImage = {
+  publicId: string;
+  load: (signal: AbortSignal) => Promise<{ bytes: Uint8Array; contentType: string }>;
+};
+export type Ingest = (
+  image: IngestImage,
+  options?: { signal?: AbortSignal },
+) => Promise<{ publicId: string; uploaded: boolean }>;
 
 /**
  * Uploads images Cloudinary doesn't have yet. Ids are stable, so an id seen before (in this
- * instance, or already on Cloudinary) is never loaded or uploaded again.
+ * instance, or already on Cloudinary) is never loaded or uploaded again. The caller's `signal`
+ * cancels `load` and Cloudinary's requests, which also time out on their own.
  */
 export function createIngest(
   config: CloudinaryConfig,
@@ -51,12 +58,13 @@ export function createIngest(
   const now = deps.now ?? Date.now;
   const seen = new Set<string>();
 
-  return async ({ publicId, load }) => {
+  return async ({ publicId, load }, { signal } = {}) => {
+    const requestSignal = () => AbortSignal.any([AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS), ...(signal ? [signal] : [])]);
     if (seen.has(publicId)) return { publicId, uploaded: false };
 
     const head = await doFetch(`https://res.cloudinary.com/${config.cloudName}/image/upload/${publicId}`, {
       method: 'HEAD',
-      signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS),
+      signal: requestSignal(),
     });
     if (head.status === 200) {
       seen.add(publicId);
@@ -64,7 +72,7 @@ export function createIngest(
     }
     if (head.status !== 404) throw new Error(`Cloudinary upload failed: ${head.status}`);
 
-    const { bytes, contentType } = await load();
+    const { bytes, contentType } = await load(signal ?? new AbortController().signal);
     const timestamp = String(Math.floor(now() / 1000));
     const form = new FormData();
     form.append('file', new Blob([bytes], { type: contentType }));
@@ -77,7 +85,7 @@ export function createIngest(
     const upload = await doFetch(`https://api.cloudinary.com/v1_1/${config.cloudName}/image/upload`, {
       method: 'POST',
       body: form,
-      signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS),
+      signal: requestSignal(),
     });
     if (!upload.ok) throw new Error(`Cloudinary upload failed: ${upload.status}`);
     seen.add(publicId);

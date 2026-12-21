@@ -14,8 +14,9 @@ const Tags: React.FC<{ tags: string[]; hrefFor: (name: string) => string }> = ({
   return (
     <div className="mb-12 pb-12 border-b border-border">
       <div className="flex flex-wrap gap-3">
-        {tags.map((tag) => (
-          <Tag key={tag} name={tag} href={hrefFor(tag)} />
+        {tags.map((tag, index) => (
+          // Plain values, not records: a repeated tag has no identity of its own, so the index keys it.
+          <Tag key={index} name={tag} href={hrefFor(tag)} />
         ))}
       </div>
     </div>

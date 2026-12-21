@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { render, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import type { ExperienceEntry } from '@brianlusina/cms/site';
-import { ExperienceTimeline, formatMonth } from './ExperienceTimeline';
+import { ExperienceTimeline } from './ExperienceTimeline';
 
 const entry = (over: Partial<ExperienceEntry>): ExperienceEntry => ({
   id: 'x',
@@ -13,13 +14,6 @@ const entry = (over: Partial<ExperienceEntry>): ExperienceEntry => ({
   highlights: [],
   stack: [],
   ...over,
-});
-
-describe('formatMonth', () => {
-  it('formats in UTC', () => {
-    expect(formatMonth('2024-03-01')).toBe('Mar 2024');
-    expect(formatMonth('2024-01-01')).toBe('Jan 2024');
-  });
 });
 
 describe('ExperienceTimeline', () => {
@@ -78,5 +72,25 @@ describe('ExperienceTimeline', () => {
     const { container } = render(<ExperienceTimeline entries={[]} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders no empty role list', () => {
+    const { container } = render(<ExperienceTimeline entries={[entry({ kind: 'education', title: 'BSc Computing' })]} />);
+
+    expect(container.querySelector('ol')).toBeNull();
+    expect(screen.getByRole('heading', { level: 3, name: 'Education' })).toBeInTheDocument();
+  });
+
+  it('renders repeated highlights without a duplicate key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<ExperienceTimeline entries={[entry({ highlights: ['Shipped', 'Shipped'] })]} />);
+
+      expect(screen.getAllByText('Shipped')).toHaveLength(2);
+
+      expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });

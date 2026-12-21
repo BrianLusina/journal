@@ -43,7 +43,7 @@ describe('createThumbnailResolver', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'image/png' } }));
 
-    const loaded = await ingest.mock.calls[0][0].load();
+    const loaded = await ingest.mock.calls[0][0].load(new AbortController().signal);
 
     expect(fetchMock).toHaveBeenCalledWith(signed('one'), expect.anything());
     expect(loaded).toEqual({ bytes: new Uint8Array([1, 2]), contentType: 'image/png' });
@@ -55,7 +55,7 @@ describe('createThumbnailResolver', () => {
     await createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')));
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 403 }));
 
-    await expect(ingest.mock.calls[0][0].load()).rejects.toThrow('403');
+    await expect(ingest.mock.calls[0][0].load(new AbortController().signal)).rejects.toThrow('403');
     fetchMock.mockRestore();
   });
 
@@ -75,9 +75,30 @@ describe('createThumbnailResolver', () => {
     await createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')));
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Uint8Array([1])));
 
-    await ingest.mock.calls[0][0].load();
+    await ingest.mock.calls[0][0].load(new AbortController().signal);
 
     expect(fetchMock).toHaveBeenCalledWith(signed('one'), expect.objectContaining({ redirect: 'error' }));
+    fetchMock.mockRestore();
+  });
+
+  it("aborts the image fetch when the caller's signal aborts", async () => {
+    const ingest = vi.fn<Ingest>(async (image, options) => {
+      await image.load(options?.signal ?? new AbortController().signal);
+      return { publicId: image.publicId, uploaded: true };
+    });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async (_url, init) => {
+        init?.signal?.throwIfAborted();
+        return new Response(new Uint8Array([1]));
+      },
+    );
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      createThumbnailResolver({ cloudName: 'demo', ingest })(post(signed('one')), controller.signal),
+    ).rejects.toThrow();
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
     fetchMock.mockRestore();
   });
 

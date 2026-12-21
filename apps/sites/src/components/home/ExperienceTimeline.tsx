@@ -1,13 +1,9 @@
 import type { FC } from 'react';
 import { ChipList } from '@brianlusina/ui';
 import type { ExperienceEntry } from '@brianlusina/cms/site';
+import { formatMonth } from './formatMonth';
 
 type Props = { entries: ExperienceEntry[] };
-
-/** `2024-03-01` as `Mar 2024`, in UTC so the month doesn't move with the server's time zone. */
-export function formatMonth(date: string): string {
-  return new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
 
 const period = ({ start, end }: ExperienceEntry) => `${formatMonth(start)} – ${end ? formatMonth(end) : 'Present'}`;
 
@@ -50,24 +46,26 @@ export const ExperienceTimeline: FC<Props> = ({ entries }) => {
   return (
     <section className="max-w-7xl mx-auto px-4 py-16">
       <h2 className="text-3xl font-bold">Experience</h2>
-      <ol className="mt-8 space-y-10 border-l border-border pl-6">
-        {roles.map(role => (
-          <li key={role.id}>
-            <h3 className="text-xl font-semibold">{role.title}</h3>
-            <p className="text-muted-foreground">{[role.organisation, role.location].filter(Boolean).join(' · ')}</p>
-            <p className="text-sm text-muted-foreground">{period(role)}</p>
-            {role.summary && <p className="mt-3">{role.summary}</p>}
-            {role.highlights.length > 0 && (
-              <ul className="mt-3 list-disc space-y-1 pl-5">
-                {role.highlights.map(h => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-            )}
-            <ChipList label="Stack" items={role.stack} className="mt-3" />
-          </li>
-        ))}
-      </ol>
+      {roles.length > 0 && (
+        <ol className="mt-8 space-y-10 border-l border-border pl-6">
+          {roles.map(role => (
+            <li key={role.id}>
+              <h3 className="text-xl font-semibold">{role.title}</h3>
+              <p className="text-muted-foreground">{[role.organisation, role.location].filter(Boolean).join(' · ')}</p>
+              <p className="text-sm text-muted-foreground">{period(role)}</p>
+              {role.summary && <p className="mt-3">{role.summary}</p>}
+              {role.highlights.length > 0 && (
+                <ul className="mt-3 list-disc space-y-1 pl-5">
+                  {role.highlights.map((highlight, index) => (
+                    <li key={index}>{highlight}</li>
+                  ))}
+                </ul>
+              )}
+              <ChipList label="Stack" items={role.stack} className="mt-3" />
+            </li>
+          ))}
+        </ol>
+      )}
       <Minor title="Education" entries={education} />
       <Minor title="Certifications" entries={certifications} />
     </section>
