@@ -17,12 +17,26 @@ export function sortProjects(projects: UnifiedProject[]): UnifiedProject[] {
 
 const asError = (reason: unknown) => (reason instanceof Error ? reason : new Error(String(reason)));
 
+/** Rejects if `adapter` hasn't answered within `ms`, so one slow source can't hold up the others. */
+function withinTime(adapter: ProjectAdapter, read: ReturnType<ProjectAdapter['getProjects']>, ms: number | undefined) {
+  if (ms === undefined) return read;
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${adapter.source} projects timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([read, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Every source's projects, sorted. A slug taken by an earlier source wins; the later project is
- * reported and left out. A failing source is reported; only when every source fails does this reject.
+ * reported and left out. A failing source, or one slower than `timeoutMs`, is reported; only when
+ * every source fails does this reject.
  */
-export async function loadProjects(adapters: ProjectAdapter[], options: { preview?: boolean } = {}): Promise<ProjectList> {
-  const results = await Promise.allSettled(adapters.map(adapter => adapter.getProjects(options)));
+export async function loadProjects(
+  adapters: ProjectAdapter[],
+  { timeoutMs, ...options }: { preview?: boolean; timeoutMs?: number } = {},
+): Promise<ProjectList> {
+  const results = await Promise.allSettled(adapters.map(adapter => withinTime(adapter, adapter.getProjects(options), timeoutMs)));
   const failures = results.flatMap(r => (r.status === 'rejected' ? [asError(r.reason)] : []));
   if (adapters.length && failures.length === adapters.length) throw failures[0];
 

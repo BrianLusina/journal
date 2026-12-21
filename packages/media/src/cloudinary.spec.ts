@@ -4,7 +4,7 @@ const config: CloudinaryConfig = { cloudName: 'demo', apiKey: 'key', apiSecret: 
 const NOW = 1_700_000_000_000;
 const image = (publicId = 'github/app/cover-0123456789ab') => ({
   publicId,
-  load: vi.fn(async () => ({ bytes: new Uint8Array([1, 2, 3]), contentType: 'image/png' })),
+  load: vi.fn(async (_signal: AbortSignal) => ({ bytes: new Uint8Array([1, 2, 3]), contentType: 'image/png' })),
 });
 const respond = (...statuses: number[]) => {
   const fetch = vi.fn<typeof globalThis.fetch>();
@@ -115,5 +115,26 @@ describe('createIngest', () => {
       /Cloudinary upload failed: 401/,
     );
     expect(img.load).not.toHaveBeenCalled();
+  });
+
+  it("passes the caller's signal to load and to its own requests", async () => {
+    const fetch = respond(404, 200);
+    const img = image();
+    const controller = new AbortController();
+    await createIngest(config, { fetch, now: () => NOW })(img, { signal: controller.signal });
+
+    controller.abort();
+
+    expect(img.load.mock.calls[0][0].aborted).toBe(true);
+    expect(fetch.mock.calls.map(([, init]) => init?.signal?.aborted)).toEqual([true, true]);
+  });
+
+  it('still times out its own requests without a caller signal', async () => {
+    const fetch = respond(404, 200);
+    const img = image();
+    await createIngest(config, { fetch, now: () => NOW })(img);
+
+    expect(fetch.mock.calls.map(([, init]) => init?.signal)).toEqual([expect.any(AbortSignal), expect.any(AbortSignal)]);
+    expect(img.load.mock.calls[0][0].aborted).toBe(false);
   });
 });

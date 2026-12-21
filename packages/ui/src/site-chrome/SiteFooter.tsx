@@ -21,8 +21,8 @@ export const SiteFooter: FC<SiteFooterProps> = ({ links, current, privacyHref, c
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8">
       <nav aria-label="Footer">
         <ul className="flex flex-wrap gap-x-5 gap-y-2">
-          {links.map(link => (
-            <li key={link.id}>
+          {links.map((link, index) => (
+            <li key={index}>
               <a href={link.href} aria-current={link.id === current ? 'true' : undefined} className={linkClass}>
                 {link.label}
               </a>
@@ -43,8 +43,8 @@ export const SiteFooter: FC<SiteFooterProps> = ({ links, current, privacyHref, c
       {social.length > 0 && (
         <nav aria-label="Social">
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {social.map(link => (
-              <li key={link.href}>
+            {social.map((link, index) => (
+              <li key={index}>
                 <a href={link.href} rel="me noopener" className={linkClass}>
                   {link.label}
                 </a>
