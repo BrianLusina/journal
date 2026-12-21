@@ -1,5 +1,6 @@
 import { loadFeaturedPosts, type UnifiedPost } from '@brianlusina/cms';
-import { featuredProjects, loadProjects, projectSourcesFromEnv, type ProjectList, type UnifiedProject } from '@brianlusina/cms/projects';
+import { featuredProjects, type ProjectList, type UnifiedProject } from '@brianlusina/cms/projects';
+import { loadSiteProjects } from './projects';
 import { isSanityConfigured, postSourcesFromEnv } from '@brianlusina/cms/server';
 import {
   getExperience,
@@ -133,7 +134,7 @@ export function homeDepsFromEnv(): HomeDeps {
     getProfile: sanity ? getProfile : async () => null,
     getExperience: sanity ? getExperience : async () => [],
     getSiteSettings: sanity ? getSiteSettings : async () => defaultSettings(),
-    loadProjects: () => loadProjects(projectSourcesFromEnv()),
+    loadProjects: loadSiteProjects,
     loadFeaturedPosts: count => loadFeaturedPosts(postSourcesFromEnv(), count),
     thumbnail: createThumbnailResolver(cloudinary && { cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) }),
   };

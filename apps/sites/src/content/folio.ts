@@ -1,4 +1,5 @@
-import { loadProjects, projectSourcesFromEnv, type ProjectList, type UnifiedProject } from '@brianlusina/cms/projects';
+import type { ProjectList, UnifiedProject } from '@brianlusina/cms/projects';
+import { loadSiteProjects } from './projects';
 import { RESERVED_SLUGS } from '../sites/legacy';
 import { CONTENT_TIMEOUT_MS, withTimeout } from './timeout';
 
@@ -31,5 +32,5 @@ export async function loadFolio(deps: FolioDeps): Promise<FolioContent> {
 
 /** The live project sources. */
 export function folioDepsFromEnv(): FolioDeps {
-  return { loadProjects: () => loadProjects(projectSourcesFromEnv()) };
+  return { loadProjects: loadSiteProjects };
 }
