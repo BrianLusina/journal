@@ -9,17 +9,25 @@ const POSTAL_ADDRESSES = [
   /\b\d{1,5}[A-Z]?\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Terrace|Close|Crescent|Way)\b/g,
 ];
 
-const digitCount = (text: string) => text.replace(/\D/g, '').length;
+const GROUP = /[ -]?(?:\(\d+\)|\d+)/g;
+
+// The greedy match may run on into unrelated digits, so accept it if any whole-group prefix has a valid count.
+const hasValidPrefix = (match: string, min: number, max: number): boolean => {
+  let digits = 0;
+  for (const group of match.match(GROUP) ?? []) {
+    digits += group.replace(/\D/g, '').length;
+    if (digits >= min && digits <= max) return true;
+  }
+  return false;
+};
 
 const phones = (text: string): Finding[] => {
-  const national = [...text.matchAll(NATIONAL_PHONE)].filter(m => {
-    const digits = digitCount(m[0]) - 1;
-    return digits >= 9 && digits <= 11;
-  });
-  const international = [...text.matchAll(INTERNATIONAL_PHONE)].filter(m => {
-    const digits = digitCount(m[0]);
-    return digits >= 9 && digits <= 13;
-  });
+  // National counts exclude the leading 0.
+  const international = [...text.matchAll(INTERNATIONAL_PHONE)].filter(m => hasValidPrefix(m[0], 9, 13));
+  const insideInternational = (at: number) => international.some(m => at >= m.index && at < m.index + m[0].length);
+  const national = [...text.matchAll(NATIONAL_PHONE)].filter(
+    m => !insideInternational(m.index) && hasValidPrefix(m[0], 10, 12),
+  );
   return [...national, ...international].map(m => ({ rule: 'phone', index: m.index }));
 };
 

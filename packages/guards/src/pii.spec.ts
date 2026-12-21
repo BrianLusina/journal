@@ -26,6 +26,24 @@ describe('findPii', () => {
     expect(findPii('xx SYNTHETIC-SECRET-NAME yy', ['synthetic-secret-name'])).toEqual([{ rule: 'denylist', index: 3 }]);
   });
 
+  it.each(['Call +254 700 000 000 24 hours', 'Call +254 700 000 000 2026', 'Call 0700 000 000 2026'])(
+    'finds the phone number in %s even when more digits follow',
+    text => {
+      expect(findPii(text, []).map(f => f.rule)).toEqual(['phone']);
+    },
+  );
+
+  it('leaves a number with too few digits alone', () => {
+    expect(findPii('Ref 0123 456', [])).toEqual([]);
+  });
+
+  it('reports a denylisted string every time it occurs', () => {
+    expect(findPii('abc x ABC', ['abc'])).toEqual([
+      { rule: 'denylist', index: 0 },
+      { rule: 'denylist', index: 6 },
+    ]);
+  });
+
   it('ignores blank denylist entries', () => {
     expect(findPii('anything', ['', '   '])).toEqual([]);
   });
