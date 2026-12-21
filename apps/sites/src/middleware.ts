@@ -58,10 +58,11 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
         // Outside production the cookie can change any page, so only production pages are cached.
         const cookieDependent = via === 'override' || env !== 'production';
         // Site.astro sets flagsDegraded in its frontmatter, which has run by the time the rewritten
-        // response comes back. A page built with fallback flags isn't cached.
+        // response comes back. A page built with fallback flags, or missing content a source failed to
+        // give, isn't cached.
         // An answer to a form (a POST) is the reader's own, and is never cached.
         const readOnly = request.method === 'GET' || request.method === 'HEAD';
-        const cacheable = readOnly && !cookieDependent && !context.locals.flagsDegraded;
+        const cacheable = readOnly && !cookieDependent && !context.locals.flagsDegraded && !context.locals.contentDegraded;
         // Pages name the content they show in locals.cacheTags; only a cached copy needs them.
         const tags = cacheable ? (context.locals.cacheTags ?? []) : [];
         return withHeaders(response, {

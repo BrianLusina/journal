@@ -24,6 +24,26 @@ describe('siteLinks', () => {
   });
 });
 
+describe('siteLinks with Site settings', () => {
+  const preview = { env: 'preview' as const, origin: 'https://yggdrasil-x.vercel.app' };
+
+  it('uses Site settings labels and order with registry hrefs', () => {
+    const nav = [
+      { site: 'blog' as const, label: 'Writing' },
+      { site: 'home' as const, label: 'About' },
+    ];
+
+    expect(siteLinks(preview, registry, nav).map(({ id, label, href }) => [id, label, href])).toEqual([
+      ['blog', 'Writing', 'https://staging.blog.brianlusina.com/'],
+      ['home', 'About', 'https://yggdrasil-x.vercel.app/?site=home'],
+    ]);
+  });
+
+  it('falls back to the three sites for an empty nav', () => {
+    expect(siteLinks(preview, registry, []).map(link => link.id)).toEqual(['home', 'folio', 'blog']);
+  });
+});
+
 describe('contactUrl', () => {
   it('always points at home', () => {
     expect(contactUrl({ env: 'production', origin: 'https://folio.brianlusina.com' }, registry)).toBe(

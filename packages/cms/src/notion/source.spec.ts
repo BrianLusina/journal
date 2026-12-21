@@ -50,6 +50,23 @@ describe('notionSource', () => {
       expect(page.nextCursor).toBeNull();
     });
 
+    it('filters to featured posts when asked', async () => {
+      queryResult([notionPage()]);
+
+      await notionSource.getPosts({ limit: 5, featured: true });
+
+      const request = (notion.dataSources.query as Mock).mock.calls[0][0];
+      expect(request.filter.and).toContainEqual({ property: 'Featured', checkbox: { equals: true } });
+    });
+
+    it('names no Featured property otherwise', async () => {
+      queryResult([notionPage()]);
+
+      await notionSource.getPosts({ limit: 5 });
+
+      expect(JSON.stringify((notion.dataSources.query as Mock).mock.calls[0][0])).not.toContain('Featured');
+    });
+
     it('continues from the cursor, filters by category, and passes on the next cursor while Notion has more', async () => {
       queryResult([notionPage()], 'cursor-3');
 

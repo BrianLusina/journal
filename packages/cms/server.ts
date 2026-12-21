@@ -7,3 +7,4 @@ export { isNotionConfigured } from './src/notion/client';
 export { NOTION_PROPERTY, PUBLISHED_STATUS, publishedFilters, listedFilters } from './src/notion/properties';
 export { sanitySource } from './src/sanity/source';
 export { isSanityConfigured } from './src/sanity/client';
+export { postSourcesFromEnv } from './src/sources';
