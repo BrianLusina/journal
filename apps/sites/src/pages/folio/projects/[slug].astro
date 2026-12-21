@@ -1,0 +1,36 @@
+---
+import Site from '../../../layouts/Site.astro';
+import { CACHE_TAGS } from '@brianlusina/server';
+import { ProjectDetail } from '../../../components/projects/ProjectDetail';
+import { folioDepsFromEnv, loadFolio } from '../../../content/folio';
+import { lookupProject } from '../../../projects/lookup';
+
+const content = await loadFolio(folioDepsFromEnv());
+Astro.locals.cacheTags = [CACHE_TAGS.projects];
+// Never clears what the layout's chrome load may have set.
+Astro.locals.contentDegraded ||= content.degraded;
+
+const result = lookupProject(content, Astro.params.slug ?? '');
+if (result.kind === 'redirect') return Astro.redirect(result.location, 301);
+if (result.kind === 'not-found') return Astro.rewrite('/404');
+if (result.kind === 'unavailable') {
+  Astro.locals.contentDegraded = true;
+  Astro.response.status = 503;
+}
+---
+
+{
+  result.kind === 'found' ? (
+    <Site site="folio" title={result.project.title} description={result.project.tagline}>
+      <main>
+        <ProjectDetail project={result.project} />
+      </main>
+    </Site>
+  ) : (
+    <Site site="folio" title="Project unavailable">
+      <main class="max-w-7xl mx-auto px-4 py-24">
+        <p>This project couldn't be loaded right now.</p>
+      </main>
+    </Site>
+  )
+}
