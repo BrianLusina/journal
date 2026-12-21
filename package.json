@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "vercel:dev": "bun run --filter blog vercel:dev",
+    "vercel:login": "bun run vercel login",
     "dev": "bun run --filter blog dev",
     "build": "bun run --filter blog build",
     "dev:sites": "bun run --filter sites dev",

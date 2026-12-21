@@ -12,6 +12,11 @@ run.dev: create.envfile ## Run the application
 	@echo "Running in dev mode"
 	bun dev
 
+.PHONY: run.dev.sites
+run.dev.sites: create.envfile ## Run the application
+	@echo "Running in dev mode"
+	bun dev:sites
+
 .PHONY: build.dev
 build.dev: create.envfile # Build the application
 	@echo "Building in dev mode"
