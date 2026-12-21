@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { FilterOptions, ProjectFilters } from '../../projects/filters';
 import { ProjectFilterBar } from './ProjectFilterBar';
 
@@ -58,26 +59,26 @@ describe('ProjectFilterBar', () => {
     expect(screen.getByRole('group', { name: 'Stack' })).toBeInTheDocument();
   });
 
-  it('sends project_filter when a value is chosen', () => {
+  it('sends project_filter when a value is chosen', async () => {
     renderBar();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Go' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Go' }));
 
     expect(event).toHaveBeenCalledWith({ name: 'project_filter', filter: 'stack', value: 'Go' });
   });
 
-  it('sends the raw value, not its label', () => {
+  it('sends the raw value, not its label', async () => {
     renderBar();
 
-    fireEvent.click(screen.getByRole('link', { name: 'In progress' }));
+    await userEvent.click(screen.getByRole('link', { name: 'In progress' }));
 
     expect(event).toHaveBeenCalledWith({ name: 'project_filter', filter: 'status', value: 'wip' });
   });
 
-  it('sends nothing when a filter is cleared', () => {
+  it('sends nothing when a filter is cleared', async () => {
     renderBar({ stack: 'Go' });
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Stack' })).getByRole('link', { name: 'All' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Stack' })).getByRole('link', { name: 'All' }));
 
     expect(event).not.toHaveBeenCalled();
   });

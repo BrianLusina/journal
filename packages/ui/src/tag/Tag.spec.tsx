@@ -15,6 +15,8 @@ describe('Tags', () => {
     try {
       render(<Tags tags={['Go', 'Go']} hrefFor={name => `/tag/${name}`} />);
 
+      expect(screen.getAllByRole('link', { name: '#Go' })).toHaveLength(2);
+
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {
       error.mockRestore();

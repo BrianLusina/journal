@@ -1,5 +1,6 @@
 import { loadFeaturedPosts, type UnifiedPost } from '@brianlusina/cms';
 import { featuredProjects, type ProjectList, type UnifiedProject } from '@brianlusina/cms/projects';
+import { isReservedSlug } from '../sites/legacy';
 import { loadSiteProjects } from './projects';
 import { isSanityConfigured, postSourcesFromEnv } from '@brianlusina/cms/server';
 import {
@@ -83,7 +84,8 @@ export async function loadHome(deps: HomeDeps): Promise<HomeContent> {
   else {
     for (const error of projects.value.errors) console.error('Home: project content error', error);
     if (projects.value.sourceErrors.length) degraded = true;
-    for (const error of projects.value.sourceErrors) console.error('Home: project source failed', error);
+    for (const error of projects.value.sourceErrors)
+      console.error('Home: project source failed', error);
   }
   if (posts.status === 'rejected') fail('Posts load', posts.reason);
   else if (posts.value.errors.length) {
@@ -102,9 +104,16 @@ export async function loadHome(deps: HomeDeps): Promise<HomeContent> {
       workingWith: person?.workingWith ?? [],
     },
     experience: experience.status === 'fulfilled' ? experience.value : [],
-    projects: projects.status === 'fulfilled' ? featuredProjects(projects.value.items, settings.featuredProjects) : [],
+    projects:
+      projects.status === 'fulfilled'
+        ? featuredProjects(
+            // An old folio path would redirect to a list, not the project: never feature one.
+            projects.value.items.filter((project) => !isReservedSlug(project.slug)),
+            settings.featuredProjects,
+          )
+        : [],
     posts: await Promise.all(
-      selectedPosts.map(async post => {
+      selectedPosts.map(async (post) => {
         // Aborted when the budget runs out, so a slow image fetch doesn't keep running.
         const controller = new AbortController();
         return {
@@ -114,7 +123,10 @@ export async function loadHome(deps: HomeDeps): Promise<HomeContent> {
           category: post.category ?? '',
           publishDate: post.publishDate,
           // Budgeted like the reads; a failed or slow image falls back to the placeholder.
-          thumbnail: await budget(deps.thumbnail(post, controller.signal), `Thumbnail of post ${post.id}`).catch(error => {
+          thumbnail: await budget(
+            deps.thumbnail(post, controller.signal),
+            `Thumbnail of post ${post.id}`,
+          ).catch((error) => {
             controller.abort(error);
             fail(`Thumbnail of post ${post.id}`, error);
             return undefined;
@@ -135,7 +147,9 @@ export function homeDepsFromEnv(): HomeDeps {
     getExperience: sanity ? getExperience : async () => [],
     getSiteSettings: sanity ? getSiteSettings : async () => defaultSettings(),
     loadProjects: loadSiteProjects,
-    loadFeaturedPosts: count => loadFeaturedPosts(postSourcesFromEnv(), count),
-    thumbnail: createThumbnailResolver(cloudinary && { cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) }),
+    loadFeaturedPosts: (count) => loadFeaturedPosts(postSourcesFromEnv(), count),
+    thumbnail: createThumbnailResolver(
+      cloudinary && { cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) },
+    ),
   };
 }

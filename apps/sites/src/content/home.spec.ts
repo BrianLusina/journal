@@ -13,7 +13,7 @@ const profile = {
 } as unknown as Profile;
 const settings: SiteSettings = { ...SITE_DEFAULTS, hero: {}, nav: [] };
 const experience = [{ id: 'e1' }] as ExperienceEntry[];
-const projects = [{ id: 'pr1' }] as UnifiedProject[];
+const projects = [{ id: 'pr1', slug: 'pr1' }] as UnifiedProject[];
 const posts = [
   { id: 'a', slug: 'a', title: 'A', category: 'Eng', publishDate: '2026-01-01', thumbnail: { url: 'u' } },
   { id: 'b', slug: 'b', title: 'B', publishDate: '2026-01-02' },
@@ -59,7 +59,7 @@ describe('loadHome', () => {
 
   it('uses the counts from Site settings', async () => {
     const loadFeaturedPosts = vi.fn(async () => ({ items: posts, errors: [] }));
-    const many = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, updatedAt: `2026-01-0${i + 1}`, draft: false })) as UnifiedProject[];
+    const many = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, slug: `p${i}`, updatedAt: `2026-01-0${i + 1}`, draft: false })) as UnifiedProject[];
 
     const home = await loadHome(
       deps({
@@ -71,6 +71,22 @@ describe('loadHome', () => {
 
     expect(loadFeaturedPosts).toHaveBeenCalledWith(3);
     expect(home.projects.map(p => p.id)).toEqual(['p3', 'p2']);
+  });
+
+  it("never features a project whose slug is an old folio path, and lets the next one take its place", async () => {
+    const items = [
+      { id: 'reserved', slug: 'OSS', featured: true, updatedAt: '2026-01-03', draft: false },
+      { id: 'koin', slug: 'koin', featured: false, updatedAt: '2026-01-02', draft: false },
+    ] as UnifiedProject[];
+
+    const home = await loadHome(
+      deps({
+        getSiteSettings: async () => ({ ...settings, featuredProjects: 1 }),
+        loadProjects: async () => ({ items, errors: [], sourceErrors: [] }),
+      }),
+    );
+
+    expect(home.projects.map(p => p.id)).toEqual(['koin']);
   });
 
   it('shows the default name and is degraded without a profile', async () => {

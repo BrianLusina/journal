@@ -39,6 +39,8 @@ describe('ChipList', () => {
     try {
       render(<ChipList label="Stack" items={['Go', 'Go']} />);
 
+      expect(screen.getAllByText('Go')).toHaveLength(2);
+
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {
       error.mockRestore();

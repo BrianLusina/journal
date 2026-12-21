@@ -1,6 +1,9 @@
 /** Path segments of the old folio site's URLs (/projects/<segment>), which a project slug must not take. */
 export const RESERVED_SLUGS = ['oss', 'work'] as const;
 
+/** True when `slug`, in any case, is an old folio path: its project page can't be reached. */
+export const isReservedSlug = (slug: string) => (RESERVED_SLUGS as readonly string[]).includes(slug.toLowerCase());
+
 const LEGACY_PATH = /^\/projects\/(oss|work)(?:\/([^/]+))?\/?$/;
 
 /**

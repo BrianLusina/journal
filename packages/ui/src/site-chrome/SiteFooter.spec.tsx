@@ -57,6 +57,8 @@ describe('SiteFooter', () => {
     try {
       render(<SiteFooter links={[links[0], links[0]]} current="home" privacyHref="/privacy" contactHref="/contact" />);
 
+      expect(screen.getAllByRole('link', { name: links[0].label })).toHaveLength(2);
+
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {
       error.mockRestore();
@@ -71,6 +73,8 @@ describe('SiteFooter', () => {
         { label: 'GitHub again', href: 'https://github.com/x' },
       ];
       render(<SiteFooter links={links} current="home" privacyHref="/privacy" contactHref="/contact" social={social} />);
+
+      expect(within(screen.getByRole('navigation', { name: 'Social' })).getAllByRole('link')).toHaveLength(2);
 
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {

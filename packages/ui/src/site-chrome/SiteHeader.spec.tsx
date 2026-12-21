@@ -29,6 +29,8 @@ describe('SiteHeader', () => {
     try {
       render(<SiteHeader links={[links[0], links[0]]} current="home" homeHref="/" />);
 
+      expect(within(screen.getByRole('navigation', { name: 'Sites' })).getAllByRole('link', { name: links[0].label })).toHaveLength(2);
+
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {
       error.mockRestore();

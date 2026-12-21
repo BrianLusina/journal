@@ -86,6 +86,8 @@ describe('ExperienceTimeline', () => {
     try {
       render(<ExperienceTimeline entries={[entry({ highlights: ['Shipped', 'Shipped'] })]} />);
 
+      expect(screen.getAllByText('Shipped')).toHaveLength(2);
+
       expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
     } finally {
       error.mockRestore();
