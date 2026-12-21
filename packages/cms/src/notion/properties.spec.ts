@@ -1,5 +1,11 @@
 import { listedFilters, NOTION_PROPERTY, PUBLISHED_STATUS, publishedFilters } from './properties';
 
+describe('NOTION_PROPERTY', () => {
+  it('names the Featured checkbox', () => {
+    expect(NOTION_PROPERTY.featured).toBe('Featured');
+  });
+});
+
 describe('the Notion publishing rules', () => {
   it('publishes a post only when its Status is Published and it has a publish date', () => {
     expect(publishedFilters).toEqual([

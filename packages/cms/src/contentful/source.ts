@@ -25,7 +25,7 @@ const mapItems = (items: unknown[]): UnifiedPost[] => (items as ContentfulPostIt
 export const contentfulSource: CMSAdapter = {
   source: 'contentful',
 
-  async getPosts({ cursor, limit, category, tag }: CMSPageRequest): Promise<CMSPage> {
+  async getPosts({ cursor, limit, category, tag, featured }: CMSPageRequest): Promise<CMSPage> {
     if (cursor !== undefined && !/^\d+$/.test(cursor)) {
       throw new Error('Invalid cursor');
     }
@@ -50,6 +50,7 @@ export const contentfulSource: CMSAdapter = {
         publishDate_exists: true,
         ...(category ? { category } : {}),
         ...(tag ? { OR: tagFilters(tag, tagId) } : {}),
+        ...(featured ? { featured: true } : {}),
       },
     });
 
