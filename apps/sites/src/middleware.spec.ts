@@ -9,9 +9,10 @@ const call = async (
     cookie = '',
     vercelEnv = 'production',
     degraded = false,
+    contentDegraded = false,
     method = 'GET',
     cacheTags,
-  }: { cookie?: string; vercelEnv?: string; degraded?: boolean; method?: string; cacheTags?: string[] } = {},
+  }: { cookie?: string; vercelEnv?: string; degraded?: boolean; contentDegraded?: boolean; method?: string; cacheTags?: string[] } = {},
 ) => {
   const request = new Request(url, { method, headers: cookie ? { cookie } : {} });
   const rewrites: string[] = [];
@@ -25,6 +26,7 @@ const call = async (
       rewrites.push(path);
       // Site.astro marks the page while it renders, before the response comes back.
       if (degraded) context.locals.flagsDegraded = true;
+      if (contentDegraded) context.locals.contentDegraded = true;
       if (cacheTags) context.locals.cacheTags = cacheTags;
       return new Response(`page ${path}`, { status: 200, headers: { 'Content-Type': 'text/html' } });
     },
@@ -75,6 +77,13 @@ describe('the sites middleware', () => {
     const { response } = await call('https://brianlusina.com/', { degraded: true });
 
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('does not cache a page whose content is degraded', async () => {
+    const { response } = await call('https://brianlusina.com/', { contentDegraded: true, cacheTags: ['profile'] });
+
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(response.headers.get(CACHE_TAG_HEADER)).toBeNull();
   });
 
   it.each(['POST', 'PUT', 'DELETE'])('never edge-caches an answer to a %s, even in production', async method => {

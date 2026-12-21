@@ -27,4 +27,27 @@ describe('SiteFooter', () => {
     expect(within(footer).getByRole('button', { name: 'Cookie settings' })).toBeInTheDocument();
     expect(footer).toHaveTextContent(`© ${new Date().getFullYear()} Brian Lusina`);
   });
+
+  it('renders social links in their own navigation', () => {
+    render(
+      <SiteFooter
+        links={links}
+        current="home"
+        privacyHref="/privacy"
+        contactHref="/contact"
+        social={[{ label: 'GitHub', href: 'https://github.com/brianlusina' }]}
+      />,
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Social' });
+    const link = within(nav).getByRole('link', { name: 'GitHub' });
+    expect(link).toHaveAttribute('href', 'https://github.com/brianlusina');
+    expect(link).toHaveAttribute('rel', 'me noopener');
+  });
+
+  it('renders no social navigation without links', () => {
+    render(<SiteFooter links={links} current="home" privacyHref="/privacy" contactHref="/contact" social={[]} />);
+
+    expect(screen.queryByRole('navigation', { name: 'Social' })).not.toBeInTheDocument();
+  });
 });

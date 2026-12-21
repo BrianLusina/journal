@@ -16,6 +16,7 @@ export const NOTION_PROPERTY = {
   tags: 'Tags',
   authors: 'Authors',
   coverImage: 'Cover Image',
+  featured: 'Featured',
 } as const;
 
 /** The Status option that makes a post live. The other options are Draft, In progress and Changed. */

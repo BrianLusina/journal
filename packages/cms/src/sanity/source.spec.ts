@@ -53,6 +53,20 @@ describe('sanitySource.getPosts', () => {
     expect(params).toMatchObject({ category: 'Engineering', tag });
   });
 
+  it('filters to featured posts when asked, in both the items and the count', async () => {
+    await sanitySource.getPosts({ limit: 2, featured: true });
+
+    const [query] = call();
+    expect(query).toContain(`*[${LISTED} && featured == true]`);
+    expect(query.match(/&& featured == true/g)).toHaveLength(2);
+  });
+
+  it('sends no featured filter otherwise', async () => {
+    await sanitySource.getPosts({ limit: 2 });
+
+    expect(call()[0]).not.toContain('featured');
+  });
+
   it.each(['x', '-1', '1.5'])('rejects the cursor %s without querying', async cursor => {
     await expect(sanitySource.getPosts({ limit: 2, cursor })).rejects.toThrow('Invalid cursor');
     expect(querySanity).not.toHaveBeenCalled();

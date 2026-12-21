@@ -1,10 +1,46 @@
 ---
 import Site from '../../layouts/Site.astro';
+import { CACHE_TAGS } from '@brianlusina/server';
+import { ContactCta } from '../../components/home/ContactCta';
+import { ExperienceTimeline } from '../../components/home/ExperienceTimeline';
+import { FeaturedPosts } from '../../components/home/FeaturedPosts';
+import { FeaturedProjects } from '../../components/home/FeaturedProjects';
+import { Hero } from '../../components/home/Hero';
+import { homeDepsFromEnv, loadHome } from '../../content/home';
+import { registry } from '../../sites/current';
+import { contactUrl } from '../../sites/links';
+import { siteUrl } from '../../sites/urls';
+
+const content = await loadHome(homeDepsFromEnv());
+// Site.astro adds profile and site settings (deduplicated); the page names everything it reads.
+Astro.locals.cacheTags = [CACHE_TAGS.posts, CACHE_TAGS.projects, CACHE_TAGS.profile, CACHE_TAGS.experience, CACHE_TAGS.siteSettings];
+// Never clears what the layout's chrome load may have set.
+Astro.locals.contentDegraded ||= content.degraded;
+// Same as the layout's: links to the other sites stay in this page's environment.
+const from = { env: Astro.locals.site?.env ?? 'production', origin: Astro.url.origin };
 ---
 
 <Site site="home" title="Brian Lusina">
-  <main class="max-w-7xl mx-auto px-4 py-24">
-    <h1 class="text-4xl font-bold">Brian Lusina</h1>
-    <p class="mt-4 text-muted-foreground">Coming soon.</p>
+  <main>
+    <Hero
+      name={content.name}
+      headline={content.hero.headline}
+      intro={content.hero.intro}
+      workingWith={content.hero.workingWith}
+      projectsHref={siteUrl('folio', '/', from, registry)}
+      blogHref={siteUrl('blog', '/', from, registry)}
+    />
+    <ExperienceTimeline entries={content.experience} />
+    <FeaturedProjects
+      projects={content.projects}
+      projectHref={slug => siteUrl('folio', `/projects/${slug}`, from, registry)}
+      allHref={siteUrl('folio', '/', from, registry)}
+    />
+    <FeaturedPosts
+      posts={content.posts}
+      postHref={post => siteUrl('blog', `/article/${post.id}/${post.slug}`, from, registry)}
+      allHref={siteUrl('blog', '/articles', from, registry)}
+    />
+    <ContactCta href={contactUrl(from, registry)} />
   </main>
 </Site>

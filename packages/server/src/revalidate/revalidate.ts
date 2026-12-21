@@ -3,7 +3,13 @@ import { z } from 'zod';
 import type { FormRequest, FormResponse } from '../forms/handler';
 
 /** The cache tags pages are served with, and that a content change invalidates. */
-export const CACHE_TAGS = { posts: 'posts', projects: 'projects' } as const;
+export const CACHE_TAGS = {
+  posts: 'posts',
+  projects: 'projects',
+  profile: 'profile',
+  experience: 'experience',
+  siteSettings: 'site-settings',
+} as const;
 
 const payloadSchema = z.union([
   z.object({
@@ -27,6 +33,9 @@ export function cacheTagsFor(payload: RevalidatePayload): string[] {
   if (payload.source === 'github') return [CACHE_TAGS.projects];
   if (POST_TYPES[payload.source].includes(payload.type)) return [CACHE_TAGS.posts];
   if (payload.source === 'sanity' && payload.type === 'project') return [CACHE_TAGS.projects];
+  if (payload.source === 'sanity' && payload.type === 'profile') return [CACHE_TAGS.profile];
+  if (payload.source === 'sanity' && payload.type === 'experience') return [CACHE_TAGS.experience];
+  if (payload.source === 'sanity' && payload.type === 'siteSettings') return [CACHE_TAGS.siteSettings];
   return [];
 }
 

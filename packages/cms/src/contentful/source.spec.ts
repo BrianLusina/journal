@@ -38,6 +38,26 @@ describe('contentfulSource', () => {
       expect(page.partial).toBeUndefined();
     });
 
+    it('filters to featured posts when asked', async () => {
+      respondWith(items(0, 1), 1);
+
+      await contentfulSource.getPosts({ limit: 5, featured: true });
+
+      expect(queryContentful).toHaveBeenCalledWith(
+        'GET_BLOG_POSTS',
+        expect.objectContaining({ where: { publishDate_exists: true, featured: true } }),
+      );
+    });
+
+    it('sends no featured filter otherwise', async () => {
+      respondWith(items(0, 1), 1);
+
+      await contentfulSource.getPosts({ limit: 5 });
+
+      const { where } = (queryContentful as Mock).mock.calls[0][1];
+      expect(where).not.toHaveProperty('featured');
+    });
+
     it('reads from the cursor offset and returns the next offset while posts remain', async () => {
       respondWith(items(2, 1), 5);
 

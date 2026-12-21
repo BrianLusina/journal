@@ -34,9 +34,14 @@ describe('cacheTagsFor', () => {
     // A post embeds its authors' Person fields.
     [{ source: 'contentful', type: 'person' }, ['posts']],
     [{ source: 'sanity', type: 'project' }, ['projects']],
+    [{ source: 'sanity', type: 'profile' }, ['profile']],
+    [{ source: 'sanity', type: 'experience' }, ['experience']],
+    [{ source: 'sanity', type: 'siteSettings' }, ['site-settings']],
     [{ source: 'github', repo: 'journal' }, ['projects']],
     [{ source: 'sanity', type: 'sanity.imageAsset' }, []],
     [{ source: 'contentful', type: 'author' }, []],
+    // Only Sanity's home content types count: a Contentful type named like them shows nothing.
+    [{ source: 'contentful', type: 'profile' }, []],
   ])('%j → %j', (payload, tags) => expect(cacheTagsFor(payload)).toEqual(tags));
 });
 
