@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { ChipList } from '@brianlusina/ui';
 
 type Props = {
   name: string;
@@ -25,14 +26,6 @@ export const Hero: FC<Props> = ({ name, headline, intro, workingWith, projectsHr
         Read the blog
       </a>
     </div>
-    {workingWith.length > 0 && (
-      <ul aria-label="Working with" className="mt-8 flex flex-wrap gap-2">
-        {workingWith.map(item => (
-          <li key={item} className="rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
-            {item}
-          </li>
-        ))}
-      </ul>
-    )}
+    <ChipList label="Working with" items={workingWith} size="sm" className="mt-8" />
   </section>
 );

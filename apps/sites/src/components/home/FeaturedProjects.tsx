@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { ChipList } from '@brianlusina/ui';
 import type { UnifiedProject } from '@brianlusina/cms/projects';
 
 type Props = { projects: UnifiedProject[]; projectHref: (slug: string) => string; allHref: string };
@@ -22,13 +23,7 @@ export const FeaturedProjects: FC<Props> = ({ projects, projectHref, allHref }) 
               <span>{project.status}</span> · <span>{project.year}</span>
             </p>
             <p className="mt-3">{project.tagline}</p>
-            <ul aria-label="Stack" className="mt-4 flex flex-wrap gap-2">
-              {project.stack.map(item => (
-                <li key={item} className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <ChipList label="Stack" items={project.stack} className="mt-4" />
             {project.links.repo && (
               <a
                 href={project.links.repo}

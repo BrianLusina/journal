@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { ChipList } from '@brianlusina/ui';
 import type { ExperienceEntry } from '@brianlusina/cms/site';
 
 type Props = { entries: ExperienceEntry[] };
@@ -13,17 +14,6 @@ const period = ({ start, end }: ExperienceEntry) => `${formatMonth(start)} – $
 /** The current role first, then by start date, newest first. */
 const newestFirst = (a: ExperienceEntry, b: ExperienceEntry) =>
   Number(!a.end) !== Number(!b.end) ? Number(!b.end) - Number(!a.end) : b.start.localeCompare(a.start);
-
-const Tags: FC<{ label: string; items: string[] }> = ({ label, items }) =>
-  items.length > 0 ? (
-    <ul aria-label={label} className="mt-3 flex flex-wrap gap-2">
-      {items.map(item => (
-        <li key={item} className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
-          {item}
-        </li>
-      ))}
-    </ul>
-  ) : null;
 
 const Minor: FC<{ title: string; entries: ExperienceEntry[] }> = ({ title, entries }) =>
   entries.length > 0 ? (
@@ -74,7 +64,7 @@ export const ExperienceTimeline: FC<Props> = ({ entries }) => {
                 ))}
               </ul>
             )}
-            <Tags label="Stack" items={role.stack} />
+            <ChipList label="Stack" items={role.stack} className="mt-3" />
           </li>
         ))}
       </ol>
