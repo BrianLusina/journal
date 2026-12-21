@@ -179,6 +179,30 @@ describe('loadHome', () => {
     }
   });
 
+  it('aborts a thumbnail that exceeds the budget', async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      const pending = loadHome(
+        deps({
+          thumbnail: (_post, signal) => {
+            signals.push(signal!);
+            return new Promise<never>(() => {});
+          },
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(CONTENT_TIMEOUT_MS);
+      const home = await pending;
+
+      expect(signals).toHaveLength(2);
+      expect(signals.every(signal => signal.aborted)).toBe(true);
+      expect(home.posts.map(p => p.thumbnail)).toEqual([undefined, undefined]);
+      expect(home.degraded).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('never rejects', async () => {
     const down = async () => Promise.reject(new Error('down'));
 
