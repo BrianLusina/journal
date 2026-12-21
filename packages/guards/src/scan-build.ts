@@ -17,10 +17,12 @@ export const scanBuild = async (targets: readonly Target[]): Promise<{ file: str
   for (const { dir, rules } of targets) {
     const files = await listFiles(dir);
     if (files.length === 0) throw new Error(`No build output in ${dir}`);
-    const set = rules === 'all' ? [...SECRET_RULES, ...PLACEHOLDER_RULES] : SECRET_RULES;
+    const all = [...SECRET_RULES, ...PLACEHOLDER_RULES];
     for (const file of files) {
       const data = await readFile(file);
       if (data.subarray(0, 8192).includes(0)) continue;
+      // Source maps hold third-party sources that visitors never see rendered, so only secrets count there.
+      const set = rules === 'all' && !file.endsWith('.map') ? all : SECRET_RULES;
       for (const { rule } of findForbidden(data.toString('utf8'), set)) found.push({ file, rule });
     }
   }

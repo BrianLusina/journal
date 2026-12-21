@@ -34,6 +34,17 @@ describe('scanBuild', () => {
     expect(found.map((f) => f.rule)).toEqual(['github-token']);
   });
 
+  it('ignores a placeholder in a source map', async () => {
+    await put('out/x.js.map', 'https://example.com Lorem ipsum');
+    expect(await scanBuild([{ dir: join(root, 'out'), rules: 'all' }])).toEqual([]);
+  });
+
+  it('still finds a secret in a source map', async () => {
+    await put('out/x.js.map', 'ghp_' + 'c'.repeat(36));
+    const found = await scanBuild([{ dir: join(root, 'out'), rules: 'all' }]);
+    expect(found.map((f) => f.rule)).toEqual(['github-token']);
+  });
+
   it('skips binary files', async () => {
     await put('out/img.png', Buffer.concat([Buffer.from([0, 1]), Buffer.from('Lorem ipsum')]));
     expect(await scanBuild([{ dir: join(root, 'out'), rules: 'all' }])).toEqual([]);
