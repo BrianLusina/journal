@@ -1,10 +1,11 @@
+import type { Page } from '@playwright/test';
 import { findForbidden, findPii, PLACEHOLDER_RULES } from '@brianlusina/guards';
 import { bypassHeadersFor } from '../lib/env';
 import { requireDenylist, sitemapPaths } from '../lib/pages';
 import { expect, isProductionHost, test } from './fixtures';
 
 // Findings carry a rule and an offset, never the matched text, so a failure never prints PII.
-const denylist = requireDenylist(process.env);
+// Read inside each test, not at load: a missing denylist in CI must fail only these tests, not every run that loads this file.
 
 function headersFor(url: string, baseURL: string, site: string) {
   const bypass = bypassHeadersFor(url, baseURL, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
@@ -12,29 +13,37 @@ function headersFor(url: string, baseURL: string, site: string) {
   return isProductionHost(baseURL) ? bypass : { ...bypass, cookie: `site=${site}` };
 }
 
-function visibleRules(text: string) {
+function visibleRules(text: string, denylist: string[]) {
   return [...findPii(text, denylist), ...findForbidden(text, PLACEHOLDER_RULES)].map(f => f.rule);
 }
 
-async function scanPage(page: import('@playwright/test').Page, path: string) {
-  await page.goto(path);
+async function scanPage(page: Page, path: string, denylist: string[]) {
+  try {
+    await page.goto(path);
+  } catch {
+    return [`${path}: navigation failed`];
+  }
   const text = await page.locator('body').innerText();
   const html = await page.content();
   return [
-    ...visibleRules(text),
+    ...visibleRules(text, denylist),
     ...findPii(html, denylist).filter(f => f.rule === 'denylist').map(f => `html ${f.rule}`),
   ].map(rule => `${path}: ${rule}`);
 }
 
+const SECONDS_PER_PATH = 15;
+
 test('every page in the sitemap has no PII or placeholders', async ({ page, request, baseURL, site }) => {
+  const denylist = requireDenylist(process.env);
   const url = new URL('/sitemap.xml', baseURL).toString();
   const response = await request.get(url, { headers: headersFor(url, baseURL!, site), maxRedirects: 0 });
   expect(response.status(), 'GET /sitemap.xml').toBe(200);
   const paths = sitemapPaths(await response.text());
   expect(paths.length, 'paths in the sitemap').toBeGreaterThan(0);
+  test.setTimeout((paths.length + 1) * SECONDS_PER_PATH * 1000);
 
   for (const path of paths) {
-    expect.soft(await scanPage(page, path)).toEqual([]);
+    expect.soft(await scanPage(page, path, denylist)).toEqual([]);
   }
 });
 
@@ -43,11 +52,12 @@ test.describe('the 404 page', () => {
   test.use({ allowPageErrors: true });
 
   test('has no PII or placeholders', async ({ page }) => {
-    expect(await scanPage(page, '/no-such-page')).toEqual([]);
+    expect(await scanPage(page, '/no-such-page', requireDenylist(process.env))).toEqual([]);
   });
 });
 
 test('the contact API answers without PII or placeholders', async ({ request, baseURL, site }) => {
+  const denylist = requireDenylist(process.env);
   test.skip(site !== 'home', 'the contact API is mounted on home only');
   const url = new URL('/api/contact', baseURL).toString();
   const response = await request.post(url, {
@@ -56,5 +66,5 @@ test('the contact API answers without PII or placeholders', async ({ request, ba
     maxRedirects: 0,
   });
 
-  expect(visibleRules(await response.text()).map(rule => `/api/contact: ${rule}`)).toEqual([]);
+  expect(visibleRules(await response.text(), denylist).map(rule => `/api/contact: ${rule}`)).toEqual([]);
 });

@@ -7,12 +7,13 @@ import { STATIC_ROUTES } from './routes.data';
 
 // PII and denylist checks only: the placeholder rule applies to apps/sites. Findings carry a rule
 // and an offset, never the matched text, so a failure never prints PII.
-const denylist = requireDenylist(process.env);
+// The denylist is read inside each test, not at load: a missing one in CI must fail only these tests.
 const SOURCES = ['contentful', 'notion', 'sanity'] as const;
 const pagePaths = [...STATIC_ROUTES, ...baseline.map(article => article.path)];
 
-test('every page has no PII', async ({ page }) => {
-  for (const path of pagePaths) {
+for (const path of pagePaths) {
+  test(`${path} has no PII`, async ({ page }) => {
+    const denylist = requireDenylist(process.env);
     await page.goto(path);
     const text = await page.locator('body').innerText();
     const html = await page.content();
@@ -20,12 +21,14 @@ test('every page has no PII', async ({ page }) => {
       ...findPii(text, denylist).map(f => f.rule),
       ...findPii(html, denylist).filter(f => f.rule === 'denylist').map(f => `html ${f.rule}`),
     ];
-    expect.soft(rules.map(rule => `${path}: ${rule}`)).toEqual([]);
-  }
-});
+
+    expect(rules.map(rule => `${path}: ${rule}`)).toEqual([]);
+  });
+}
 
 for (const source of SOURCES) {
   test(`GET /api/${source}/posts has no PII`, async ({ request, baseURL }) => {
+    const denylist = requireDenylist(process.env);
     const path = `/api/${source}/posts?limit=100`;
     const url = new URL(path, baseURL).toString();
     const response = await request.get(url, {
