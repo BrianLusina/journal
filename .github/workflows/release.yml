@@ -15,10 +15,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # semantic-release 26 needs Node >=26.13, newer than the app's .nvmrc; this job builds nothing.
       - name: Use NodeJS
         uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version: 26
 
       - name: Use Bun
         uses: oven-sh/setup-bun@v2
