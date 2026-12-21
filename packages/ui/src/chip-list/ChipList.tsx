@@ -13,8 +13,8 @@ export type ChipListProps = {
 export const ChipList: React.FC<ChipListProps> = ({ label, items, size = 'xs', className }) =>
   items.length > 0 ? (
     <ul aria-label={label} className={cn('flex flex-wrap gap-2', className)}>
-      {items.map(item => (
-        <li key={item} className={cn('rounded-full bg-muted px-3 py-1 text-muted-foreground', size === 'sm' ? 'text-sm' : 'text-xs')}>
+      {items.map((item, index) => (
+        <li key={index} className={cn('rounded-full bg-muted px-3 py-1 text-muted-foreground', size === 'sm' ? 'text-sm' : 'text-xs')}>
           {item}
         </li>
       ))}

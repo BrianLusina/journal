@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import { SiteHeader } from './SiteHeader';
 import type { SiteNavLink } from './types';
 
@@ -21,5 +22,16 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('link', { name: 'Brian Lusina' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Toggle theme' })).toBeInTheDocument();
     expect(screen.getByRole('banner')).toBeInTheDocument();
+  });
+
+  it('renders links sharing an id without a duplicate key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<SiteHeader links={[links[0], links[0]]} current="home" homeHref="/" />);
+
+      expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
