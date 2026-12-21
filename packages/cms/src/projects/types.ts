@@ -1,4 +1,4 @@
-import type { ImageRef } from '@brianlusina/media';
+import type { ImageRef } from '@journal/media';
 import type { PortfolioKind, PortfolioStatus } from './portfolio';
 
 export type ProjectSource = 'github' | 'sanity';

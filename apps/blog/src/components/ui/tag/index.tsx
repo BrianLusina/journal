@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { LinkProvider, Tag as SharedTag, Tags as SharedTags } from '@brianlusina/ui';
+import { LinkProvider, Tag as SharedTag, Tags as SharedTags } from '@journal/ui';
 import RouterLink from '@/components/Elements/Link/RouterLink';
 import { ARTICLE_PAGE_BY_TAGS_ROUTE } from '@/routes/links';
 

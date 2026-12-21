@@ -1,5 +1,5 @@
 import type { Config } from 'tailwindcss';
-import preset, { uiContent } from '@brianlusina/ui/tailwind-preset';
+import preset, { uiContent } from '@journal/ui/tailwind-preset';
 
 export default {
   presets: [preset],

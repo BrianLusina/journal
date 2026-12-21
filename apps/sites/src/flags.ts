@@ -1,4 +1,4 @@
-import { defineFlags, edgeConfigProvider, envProvider, resolveFlags, type FlagSite } from '@brianlusina/flags';
+import { defineFlags, edgeConfigProvider, envProvider, resolveFlags, type FlagSite } from '@journal/flags';
 
 /** The sites' flags. See packages/flags/README.md. */
 export const SITE_FLAGS = defineFlags({

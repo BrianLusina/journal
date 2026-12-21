@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/ui",
+  "name": "@journal/ui",
   "version": "0.0.0",
   "private": true,
   "description": "The shared design system: tokens and base styles (styles.css), the Tailwind preset (tailwind-preset.ts) and router-agnostic React components (index.ts).",

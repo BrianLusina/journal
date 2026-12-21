@@ -1,4 +1,4 @@
-import type { Ingest, IngestImage } from '@brianlusina/media/server';
+import type { Ingest, IngestImage } from '@journal/media/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createGithubProjectSource, githubTokenFromEnv } from './source';

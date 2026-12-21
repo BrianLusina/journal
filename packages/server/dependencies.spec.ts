@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// The blog's Vercel functions are CommonJS and load @brianlusina/server with require(). An ES-only
+// The blog's Vercel functions are CommonJS and load @journal/server with require(). An ES-only
 // dependency then needs Node's require(esm), which some runtimes don't have, and a dependency that
 // fails to load crashes every form function at once.
 // So every runtime dependency must load with require(esm) turned off.

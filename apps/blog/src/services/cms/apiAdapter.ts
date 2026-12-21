@@ -4,7 +4,7 @@ const SOURCE_NAMES: Record<CMSSource, string> = { contentful: 'Contentful', noti
 
 /**
  * The browser's view of one content source: its api/<source>/ routes, which hold the credentials
- * and already answer unified posts (see @brianlusina/cms).
+ * and already answer unified posts (see @journal/cms).
  */
 export function createApiAdapter(source: CMSSource): CMSAdapter {
   const name = SOURCE_NAMES[source];

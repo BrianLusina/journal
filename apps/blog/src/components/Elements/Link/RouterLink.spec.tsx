@@ -3,7 +3,7 @@ import ArticleCard from '@/components/ArticleCard';
 
 // The blog renders the design system's links through React Router, so moving between pages never
 // reloads the app. jsdom can't do a full navigation: a plain anchor would leave the location alone.
-describe('links from @brianlusina/ui in the blog', () => {
+describe('links from @journal/ui in the blog', () => {
   afterEach(() => window.history.pushState({}, '', '/'));
 
   it('navigate client-side through the router', () => {

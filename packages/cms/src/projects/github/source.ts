@@ -1,5 +1,5 @@
-import type { ImageRef } from '@brianlusina/media';
-import { stableImageId, type Ingest } from '@brianlusina/media/server';
+import type { ImageRef } from '@journal/media';
+import { stableImageId, type Ingest } from '@journal/media/server';
 import { parsePortfolioFile, type PortfolioFile } from '../portfolio';
 import { collectImageSources } from '../render';
 import type { ProjectAdapter, UnifiedProject } from '../types';

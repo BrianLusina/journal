@@ -107,7 +107,7 @@
     - A search-projection post maps without `body`.
 
 - [ ] **Step 3: Run them to verify they fail**
-  - Run: `bun run --filter @brianlusina/cms test -- src/sanity`
+  - Run: `bun run --filter @journal/cms test -- src/sanity`
   - Expected: FAIL, modules not found.
 
 - [ ] **Step 4: Implement**
@@ -121,7 +121,7 @@
   - `mapSanityPost` calls `portableTextToMarkdown(body, { types: { image, code } })` with the two renderers pinned above.
 
 - [ ] **Step 5: Run the tests to verify they pass**
-  - Run: `bun run --filter @brianlusina/cms test` and `bun run typecheck`
+  - Run: `bun run --filter @journal/cms test` and `bun run typecheck`
   - Expected: PASS.
 
 - [ ] **Step 6: Lockfile check** (the set diff shows nothing removed), **then commit** `feat(cms): Sanity post mapping, against the extracted Studio schema` (Refs #929)
@@ -163,7 +163,7 @@
   - `server.spec.ts`: importing with no `SANITY_*` set doesn't throw, and `isSanityConfigured()` is false.
 
 - [ ] **Step 2: Run them to verify they fail**
-  - Run: `bun run --filter @brianlusina/cms test -- src/sanity server.spec`
+  - Run: `bun run --filter @journal/cms test -- src/sanity server.spec`
   - Expected: FAIL.
 
 - [ ] **Step 3: Implement**
@@ -172,7 +172,7 @@
   - The cursor is the offset of the next post.
 
 - [ ] **Step 4: Run the tests to verify they pass**
-  - Run: `bun run --filter @brianlusina/cms test:coverage` and `bun run --filter @brianlusina/cms typecheck`
+  - Run: `bun run --filter @journal/cms test:coverage` and `bun run --filter @journal/cms typecheck`
   - Expected: PASS, coverage ≥ 85%.
 
 - [ ] **Step 5: Commit** `feat(cms): Sanity source over GROQ, token required, published only` (Refs #929)

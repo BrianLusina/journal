@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { ArticleCard as SharedArticleCard, LinkProvider, type ArticleCardProps } from '@brianlusina/ui';
+import { ArticleCard as SharedArticleCard, LinkProvider, type ArticleCardProps } from '@journal/ui';
 import RouterLink from '@/components/Elements/Link/RouterLink';
 
 type BlogArticleCardProps = Omit<ArticleCardProps, 'href'> & { id: string; slug: string };

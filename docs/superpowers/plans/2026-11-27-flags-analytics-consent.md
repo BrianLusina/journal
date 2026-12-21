@@ -49,12 +49,12 @@
 
 **Files:**
 - Create in `packages/flags/`:
-  - `package.json` (`@brianlusina/flags`, private, `main`/`types` `index.ts`, scripts `test`, `test:coverage`, `typecheck`, `lint`);
+  - `package.json` (`@journal/flags`, private, `main`/`types` `index.ts`, scripts `test`, `test:coverage`, `typecheck`, `lint`);
   - `index.ts`, `tsconfig.json`, `vitest.config.ts`, `README.md`;
   - `src/registry.ts`, `src/parse.ts`, `src/resolve.ts`, `src/edgeConfig.ts`, each with a `*.spec.ts` beside it.
 - Modify:
   - `apps/blog/src/config/features.ts`: `parseFeatures` delegates to `parseFlagList`;
-  - `apps/blog/package.json` (`@brianlusina/flags: workspace:*`);
+  - `apps/blog/package.json` (`@journal/flags: workspace:*`);
   - `Dockerfile` (`COPY packages/flags/package.json packages/flags/`; the repo policy requires every workspace manifest copied);
   - `docs/ARCHITECTURE.md` (the flag table moves to `packages/flags/README.md`; ARCHITECTURE links to it).
 
@@ -88,7 +88,7 @@
   - `registry.spec.ts`: `defineFlags` keeps the definitions as given, and its keys type-check as flag names.
 
 - [ ] **Step 2: Run them to verify they fail**
-  - Run: `bun run --filter @brianlusina/flags test`
+  - Run: `bun run --filter @journal/flags test`
   - Expected: FAIL, modules not found.
 
 - [ ] **Step 3: Implement**
@@ -97,7 +97,7 @@
   - The Edge Config cache is a module-level `{ at, values }` held per connection string.
 
 - [ ] **Step 4: Verify**
-  - Run: `bun run --filter @brianlusina/flags test:coverage` and `bun run --filter blog test -- src/config src/services/cms/adapters`
+  - Run: `bun run --filter @journal/flags test:coverage` and `bun run --filter blog test -- src/config src/services/cms/adapters`
   - Expected: PASS; flags coverage ≥ 85%; the blog's `features.spec.ts` passes unchanged.
 
 - [ ] **Step 5: Root gates and commit**
@@ -111,7 +111,7 @@
   - `package.json`, `index.ts`, `tsconfig.json`, `vitest.config.ts` (jsdom), `README.md`;
   - `src/analytics.ts`, `src/events.ts`, `src/searchTerms.ts`, each with a `*.spec.ts` beside it.
 - Modify:
-  - `apps/blog/src/services/search/searchAnalytics.ts`: import `normalizeSearchTerm` and `mayBePersonal` from `@brianlusina/analytics`;
+  - `apps/blog/src/services/search/searchAnalytics.ts`: import `normalizeSearchTerm` and `mayBePersonal` from `@journal/analytics`;
   - `apps/blog/package.json`;
   - `Dockerfile`.
 
@@ -138,7 +138,7 @@
   - `events.spec.ts`: `outbound_click` keeps only the URL's origin and path, never its query string.
 
 - [ ] **Step 2: Run them to verify they fail**
-  - Run: `bun run --filter @brianlusina/analytics test`
+  - Run: `bun run --filter @journal/analytics test`
   - Expected: FAIL, modules not found.
 
 - [ ] **Step 3: Implement**
@@ -146,7 +146,7 @@
   - The blog's `searchAnalytics.ts` imports the moved functions and otherwise stays as it is. The blog keeps Firebase.
 
 - [ ] **Step 4: Verify**
-  - Run: `bun run --filter @brianlusina/analytics test:coverage` and `bun run --filter blog test -- src/services/search`
+  - Run: `bun run --filter @journal/analytics test:coverage` and `bun run --filter blog test -- src/services/search`
   - Expected: PASS; the blog's search specs pass unchanged.
 
 - [ ] **Step 5: Root gates and commit**
@@ -183,7 +183,7 @@
     - with `consent=denied`, it renders nothing and doesn't call `onGrant`.
 
 - [ ] **Step 2: Run them to verify they fail**
-  - Run: `bun run --filter @brianlusina/ui test -- src/consent src/theme`
+  - Run: `bun run --filter @journal/ui test -- src/consent src/theme`
   - Expected: the consent specs fail, and the theme specs pass.
 
 - [ ] **Step 3: Implement**
@@ -191,7 +191,7 @@
   - The story shows the banner in light and dark.
 
 - [ ] **Step 4: Verify**
-  - Run: `bun run --filter @brianlusina/ui test:coverage` and `bun run storybook:build`
+  - Run: `bun run --filter @journal/ui test:coverage` and `bun run storybook:build`
   - Expected: PASS.
 
 - [ ] **Step 5: Commit** `feat(ui): consent banner with a cookie shared across brianlusina.com` (Refs #932)
@@ -209,7 +209,7 @@
   - `apps/sites/src/layouts/Site.astro`:
     - Vercel's `<Analytics />` from `@vercel/analytics/astro`;
     - `<SiteAnalytics client:idle ... />` only when `flags.analytics` is on;
-  - `apps/sites/package.json` (`@brianlusina/flags`, `@brianlusina/analytics`, and `@vercel/analytics` `2.0.1`, plus the `jsdom` and Testing Library dev dependencies at the versions `packages/ui` locks);
+  - `apps/sites/package.json` (`@journal/flags`, `@journal/analytics`, and `@vercel/analytics` `2.0.1`, plus the `jsdom` and Testing Library dev dependencies at the versions `packages/ui` locks);
   - `apps/sites/vitest.config.ts`: `include` also takes `src/**/*.spec.tsx`. `SiteAnalytics.spec.tsx` sets `// @vitest-environment jsdom`, and the other specs stay on `node`;
   - `playwright.config.ts`: the `home` and `folio` projects move to `testDir: 'e2e'`, with `testMatch: ['home/**/*.spec.ts', 'sites/**/*.spec.ts']` and `['folio/**/*.spec.ts', 'sites/**/*.spec.ts']`. The shared consent spec uses the `site` fixture from `e2e/sites/fixtures.ts`.
 
@@ -226,8 +226,8 @@
     - `SITES_FEATURES=analytics=on` turns it on;
     - Edge Config `{ analytics: false }` beats env `on`;
     - a flag whose `sites` excludes the requested site is left out of the result.
-  - A source check in `flags.spec.ts`: `src/middleware.ts` doesn't import `./flags` or `@brianlusina/flags`.
-  - `SiteAnalytics.spec.tsx` (`@brianlusina/analytics` mocked):
+  - A source check in `flags.spec.ts`: `src/middleware.ts` doesn't import `./flags` or `@journal/flags`.
+  - `SiteAnalytics.spec.tsx` (`@journal/analytics` mocked):
     - it renders the banner;
     - accepting calls `grant` and then `pageview` with the current path;
     - with `consent=granted` set, it grants on mount without showing the banner.

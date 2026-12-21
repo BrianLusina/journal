@@ -1,4 +1,4 @@
-import type { ImageRef } from '@brianlusina/media';
+import type { ImageRef } from '@journal/media';
 import type { PortfolioFile } from '../portfolio';
 import { renderMarkdown, type Resolver } from '../render';
 import type { UnifiedProject } from '../types';

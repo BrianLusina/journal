@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Move the blog's post models, the per-source mapping, the source clients and the aggregator into a workspace package, `@brianlusina/cms`. The blog's `api/` routes then return `UnifiedPost`s, and `apps/sites` (Astro, P5) can read posts on the server with the same code.
+**Goal:** Move the blog's post models, the per-source mapping, the source clients and the aggregator into a workspace package, `@journal/cms`. The blog's `api/` routes then return `UnifiedPost`s, and `apps/sites` (Astro, P5) can read posts on the server with the same code.
 
 **Architecture:** `packages/cms` has two entry files:
 - `index.ts` is pure and isomorphic: the models, the `CMSAdapter` seam and the aggregator. The browser and the server both use it.
@@ -40,7 +40,7 @@ The blog's routes call the server sources and return what they return. The two b
 
 ---
 
-### Task 1: Scaffold `@brianlusina/cms`, move the pure core, prove the deploy path
+### Task 1: Scaffold `@journal/cms`, move the pure core, prove the deploy path
 
 The risk is front-loaded here. Nothing yet shows that a Vercel Function under `apps/blog/api` can load TypeScript source from a workspace package outside the Root Directory. `Bun.build` (Docker) and Vite resolve it without trouble. This task makes the first such import (`api/notion/*` → `NOTION_PROPERTY`) and proves it on the preview before anything else depends on it.
 
@@ -54,7 +54,7 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
   - `e2e/blog/api.spec.ts`
 - Modify:
   - Root `package.json`: `workspaces`, and the `test`, `test:coverage` and `typecheck` scripts
-  - `apps/blog/package.json`: add the dependency `"@brianlusina/cms": "workspace:*"`
+  - `apps/blog/package.json`: add the dependency `"@journal/cms": "workspace:*"`
   - `apps/blog/src/types/cms.d.ts`
   - `apps/blog/src/services/cms/{CMSAdapter,index,NotionAdapter}.ts`
   - `apps/blog/api/notion/{posts,search-index}.ts` and `apps/blog/api/notion/posts/[slug].ts`
@@ -62,7 +62,7 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
   - `eslint.config.js`
 
 **Interfaces:**
-- Produces, from `@brianlusina/cms` (`packages/cms/index.ts`):
+- Produces, from `@journal/cms` (`packages/cms/index.ts`):
   - the types `CMSSource`, `UnifiedAuthor`, `UnifiedAsset`, `UnifiedPost`, `CMSPostFilter`, `CMSPaginationOptions`, `PaginatedUnifiedPosts`, `CMSPageRequest` and `CMSPage`. They are exported versions of today's ambient types in `apps/blog/src/types/cms.d.ts`, plus one optional field: `CMSPage.partial?: true` ("the source answered without everything it should have; don't cache it");
   - `interface CMSAdapter`, today's interface unchanged;
   - `createMergedFeed(adapters: CMSAdapter[], filter?: CMSPostFilter): MergedFeed`, `findPostBySlug(adapters: CMSAdapter[], slug: string): Promise<UnifiedPost | null>`, and the types `MergedFeed` and `MergedPosts`, all moved unchanged;
@@ -70,8 +70,8 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
 
 - [ ] **Step 1: Package scaffold.**
   - `packages/cms/package.json`:
-    - `name: "@brianlusina/cms"`, `private: true`, `main` and `types` set to `"index.ts"`;
-    - no `exports` field, so `api/tsconfig.json`'s `moduleResolution: "node"` resolves `@brianlusina/cms/server` to `server.ts`;
+    - `name: "@journal/cms"`, `private: true`, `main` and `types` set to `"index.ts"`;
+    - no `exports` field, so `api/tsconfig.json`'s `moduleResolution: "node"` resolves `@journal/cms/server` to `server.ts`;
     - no `"type"` field, so the package is CommonJS like `api/`;
     - scripts: `test` (`vitest run`), `test:coverage` (`vitest run --coverage`) and `typecheck` (`tsc --noEmit`).
   - `tsconfig.json`: strict, `target`/`lib` es2022, `types: ["node"]`, `module: "commonjs"`, `moduleResolution: "node"`, `noEmit`.
@@ -79,16 +79,16 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
 - [ ] **Step 2: Workspace wiring.**
   - Root `workspaces`: `["apps/*", "packages/*"]`.
   - Root `test`, `test:coverage` and `typecheck` become `bun run --filter './packages/*' --filter './apps/*' <script>`. The other forwarding scripts stay blog-only.
-  - Add `"@brianlusina/cms": "workspace:*"` to `apps/blog`'s dependencies, then run `bun install`.
-  - Run `bun run test`. Expected: the output has both `@brianlusina/cms test:` and `blog test:` lines (the package has no specs yet, so `passWithNoTests: true` until step 3). If bun rejects two `--filter` flags, switch to `--filter '!brianlusina-sites'` and record that in the ledger.
+  - Add `"@journal/cms": "workspace:*"` to `apps/blog`'s dependencies, then run `bun install`.
+  - Run `bun run test`. Expected: the output has both `@journal/cms test:` and `blog test:` lines (the package has no specs yet, so `passWithNoTests: true` until step 3). If bun rejects two `--filter` flags, switch to `--filter '!brianlusina-sites'` and record that in the ledger.
 - [ ] **Step 3: Move the core.**
   - `git mv` the aggregator and its spec into `packages/cms/src/`, then fix their imports.
   - Write `src/types.ts` (the types listed under Produces, `export type`) and `src/adapter.ts` (`CMSAdapter`).
-  - Replace each `declare type X = …` in `apps/blog/src/types/cms.d.ts` with `declare type X = import('@brianlusina/cms').X;`. The file keeps no top-level import or export, so the names stay global and no consumer in `src/` changes.
+  - Replace each `declare type X = …` in `apps/blog/src/types/cms.d.ts` with `declare type X = import('@journal/cms').X;`. The file keeps no top-level import or export, so the names stay global and no consumer in `src/` changes.
   - `src/services/cms/CMSAdapter.ts` re-exports the package's `CMSAdapter` as its default export. `index.ts` takes `createMergedFeed`, `findPostBySlug`, `MergedFeed` and `MergedPosts` from the package.
 - [ ] **Step 4: Move the Notion contract.**
   - `git mv apps/blog/shared/notion.ts packages/cms/src/notion/properties.ts`, and export its four names from `index.ts`. Update the doc comment: it is the contract between the routes and the mapping, and it stays constants-only.
-  - Point `api/notion/*` and `src/services/cms/NotionAdapter.ts` at `@brianlusina/cms`. No `../shared/notion` import remains (`grep -rn "shared/notion" apps/blog` → no output).
+  - Point `api/notion/*` and `src/services/cms/NotionAdapter.ts` at `@journal/cms`. No `../shared/notion` import remains (`grep -rn "shared/notion" apps/blog` → no output).
 - [ ] **Step 5: Keep the root entry pure.** In `eslint.config.js`, for `packages/cms/index.ts` and `packages/cms/src/{types,adapter,aggregator}.ts`, add `no-restricted-imports` with these patterns: `./contentful*`, `./notion/client*`, `./notion/source*`, `./contentful/**`, `@notionhq/*`, `notion-to-md`, and `node:*`.
   - Check the rule bites: temporarily add `import '@notionhq/client'` to `src/aggregator.ts` and run `bun run lint`. Expected: FAIL on that line. Revert it.
 - [ ] **Step 6: Write the route contract test** in `e2e/blog/api.spec.ts`. It's one test per source, using Playwright's `request` with `bypassHeadersFor(url, baseURL, secret)` from `e2e/lib/env.ts`, the same way `e2e/blog/routes.spec.ts` gets its base URL and secret:
@@ -104,13 +104,13 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
   - `bun run typecheck`, `bun run typecheck:api`, `bun run typecheck:server`, `bun run typecheck:e2e`
   - `bun run lint`, `bun run build`
   - `bun apps/blog/server/build.ts`, then run `PORT=8090 bun apps/blog/dist-server/server/index.js` and `curl -s localhost:8090/api/notion/posts`. Expected: `{"error":"Notion is not configured"}`, which shows the bundled function loads the package. Stop the server.
-- [ ] **Step 8: Commit** (`feat(cms): add @brianlusina/cms with the post models, aggregator and Notion contract`, body `Refs #927`).
+- [ ] **Step 8: Commit** (`feat(cms): add @journal/cms with the post models, aggregator and Notion contract`, body `Refs #927`).
 - [ ] **Step 9: Deploy checkpoint (gate for Tasks 2–4).** Push.
   - Expected: the preview is Ready, and the E2E run on it is green, including `e2e/blog/api.spec.ts` for `notion` either passed or skipped as not configured, but not crashed.
-  - **If a function crashes** with the module failing to load (`Cannot find module '@brianlusina/cms'`, `Unknown file extension ".ts"`, or a syntax error on `export`), use the fallback, and record the decision in the ledger and on #927:
+  - **If a function crashes** with the module failing to load (`Cannot find module '@journal/cms'`, `Unknown file extension ".ts"`, or a syntax error on `export`), use the fallback, and record the decision in the ledger and on #927:
     1. add a `build` script to the package: `tsc -p tsconfig.build.json`, emitting CommonJS and `.d.ts` to `dist/`;
     2. point `main`/`types` to `dist/index.js` and `dist/index.d.ts`, and add `server.js`/`server.d.ts` shims at the package root;
-    3. add `"prebuild": "bun run --filter @brianlusina/cms build"` to `apps/blog`;
+    3. add `"prebuild": "bun run --filter @journal/cms build"` to `apps/blog`;
     4. gitignore `packages/cms/dist/`;
     5. push again until green.
   - Don't start Task 2 until this checkpoint is green.
@@ -132,7 +132,7 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
 
 **Interfaces:**
 - Consumes: `CMSAdapter`, `CMSPage`, `CMSPageRequest` and `UnifiedPost` from Task 1.
-- Produces, from `@brianlusina/cms/server`:
+- Produces, from `@journal/cms/server`:
   - `isContentfulConfigured(): boolean`, moved unchanged;
   - `contentfulSource: CMSAdapter`, with `source: 'contentful'`.
     - `getPosts` holds the query logic of today's `posts.ts` handler: `publishDate_exists`, the category filter, `tagFilters` with `getTagId`, and the cursor as an offset. It returns `partial: true` when the tag lookup failed.
@@ -148,7 +148,7 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
   - `getPostBySlug('missing')`: resolves `null`.
   - `getSearchIndex()`: reads 100 per page until it reaches the total, maps every item, and rejects on an empty page before the total.
 
-  Run `bun run --filter @brianlusina/cms test`. Expected: FAIL (no `source.ts`).
+  Run `bun run --filter @journal/cms test`. Expected: FAIL (no `source.ts`).
 - [ ] **Step 2: Implement** `client.ts` (moved), `map.ts` (moved mapping, tests carried over from `ContentfulAdapter.spec.ts`), `source.ts` and `server.ts` (`export { contentfulSource, isContentfulConfigured }`). Run the package tests. Expected: PASS.
 - [ ] **Step 3: Thin the routes.**
   - Each route keeps its method check, its not-configured response (500 for lists, 404 for slug), the cursor regex (400), and its logging and 502.
@@ -180,7 +180,7 @@ The risk is front-loaded here. Nothing yet shows that a Vercel Function under `a
 
 **Interfaces:**
 - Consumes: Task 1's types and Notion constants, and Task 2's `server.ts` and `createApiAdapter`.
-- Produces, from `@brianlusina/cms/server`:
+- Produces, from `@journal/cms/server`:
   - `isNotionConfigured(): boolean`, moved unchanged;
   - `notionSource: CMSAdapter`, with `source: 'notion'`.
     - `getPosts` is today's list query: `listedFilters`, the category filter, `isTagOption` (a tag that isn't an option resolves `{ items: [], nextCursor: null }`), `page_size: limit`, and `start_cursor`.

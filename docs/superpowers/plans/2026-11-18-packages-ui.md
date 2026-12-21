@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Extract the blog's design system into a workspace package, `@brianlusina/ui`, so `apps/sites` (Astro, P5) gets the blog's look and its shared components. The package holds the tokens, the Tailwind preset, router-agnostic components and the cross-site theme. Nothing on blog.brianlusina.com changes.
+**Goal:** Extract the blog's design system into a workspace package, `@journal/ui`, so `apps/sites` (Astro, P5) gets the blog's look and its shared components. The package holds the tokens, the Tailwind preset, router-agnostic components and the cross-site theme. Nothing on blog.brianlusina.com changes.
 
 **Architecture:** `packages/ui` has three parts:
 - **Styles:** the blog's whole design-system stylesheet, moved there unchanged as `styles.css`.
@@ -51,7 +51,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
 
 ---
 
-### Task 1: Scaffold `@brianlusina/ui`; move the tokens and the Tailwind preset; prove the blog's CSS is unchanged
+### Task 1: Scaffold `@journal/ui`; move the tokens and the Tailwind preset; prove the blog's CSS is unchanged
 
 **Files:**
 - Create:
@@ -60,7 +60,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
   - `packages/ui/tailwind-preset.ts`
   - `packages/ui/tailwind-preset.spec.ts`
 - Modify:
-  - `apps/blog/package.json`: add `"@brianlusina/ui": "workspace:*"`
+  - `apps/blog/package.json`: add `"@journal/ui": "workspace:*"`
   - `apps/blog/tailwind.config.ts`
   - `apps/blog/src/styles/css/index.css`: becomes one `@import`
   - `apps/blog/components.json`: `tailwind.css` still points at the blog file, so `shadcn add` keeps working
@@ -68,8 +68,8 @@ Components render a plain `<a href>` unless an app provides its own link compone
 
 **Interfaces:**
 - Produces:
-  - `@brianlusina/ui/styles.css`: the design system. It contains the `@tailwind` directives, the `:root` and `.dark` variables, base styles, utilities and keyframes, byte for byte as the blog has them today.
-  - `@brianlusina/ui/tailwind-preset` (default export, a `Partial<Config>`): `darkMode: ['class']`, the container, `fontFamily`, `colors`, `borderRadius`, and `plugins: [tailwindcssAnimate]`, as in today's `apps/blog/tailwind.config.ts`.
+  - `@journal/ui/styles.css`: the design system. It contains the `@tailwind` directives, the `:root` and `.dark` variables, base styles, utilities and keyframes, byte for byte as the blog has them today.
+  - `@journal/ui/tailwind-preset` (default export, a `Partial<Config>`): `darkMode: ['class']`, the container, `fontFamily`, `colors`, `borderRadius`, and `plugins: [tailwindcssAnimate]`, as in today's `apps/blog/tailwind.config.ts`.
   - `uiContent: string[]` (a named export of the preset module): absolute globs for `packages/ui/src/**/*.{ts,tsx}`, built from `__dirname`. Every app adds it to its `content`.
 
 - [ ] **Step 1: Record the baseline CSS.** On the base branch, run `bun run build`, then `cp apps/blog/dist/assets/index-*.css <workspace>/blog-before.css`. This is the oracle for Steps 6 and Task 2.
@@ -90,11 +90,11 @@ Components render a plain `<a href>` unless an app provides its own link compone
   - `preset.plugins` has length 1;
   - every entry of `uiContent` is absolute and ends with `src/**/*.{ts,tsx}`.
 
-  Run `bun run --filter @brianlusina/ui test`. Expected: FAIL, module not found.
+  Run `bun run --filter @journal/ui test`. Expected: FAIL, module not found.
 - [ ] **Step 4: Implement `tailwind-preset.ts`** by moving everything except `content` and `prefix` out of `apps/blog/tailwind.config.ts`. Run the test. Expected: PASS.
 - [ ] **Step 5: Wire the blog.**
   - `git mv apps/blog/src/styles/css/index.css packages/ui/styles.css`.
-  - Recreate `apps/blog/src/styles/css/index.css` as the single line `@import '@brianlusina/ui/styles.css';`. `main.tsx` and `.storybook/preview.tsx` keep importing the blog file.
+  - Recreate `apps/blog/src/styles/css/index.css` as the single line `@import '@journal/ui/styles.css';`. `main.tsx` and `.storybook/preview.tsx` keep importing the blog file.
   - `apps/blog/tailwind.config.ts` becomes `{ presets: [preset], content: [...today's globs, ...uiContent], prefix: '' }`.
 - [ ] **Step 6: The CSS identity gate (Review Focus 1).** Run `bun run build`, then:
 
@@ -108,7 +108,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
 - [ ] **Step 7: Verify** that everything passes:
   - `bun run test`, `test:coverage`, `typecheck`, `lint`, `lint:styles`, `build`, `check:bundle-size` and `storybook:build`;
   - the blog's Storybook still renders styled (build it and open one story's iframe HTML: it links a CSS file that contains `--background`).
-- [ ] **Step 8: Commit** (`feat(ui): add @brianlusina/ui with the blog's tokens and Tailwind preset`, `Refs #927`). Push.
+- [ ] **Step 8: Commit** (`feat(ui): add @journal/ui with the blog's tokens and Tailwind preset`, `Refs #927`). Push.
 
   Gate: the preview's E2E run is green with **no** baseline or screenshot changes.
 
@@ -133,7 +133,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
 
 **Interfaces:**
 - Consumes: `uiContent` and the preset from Task 1.
-- Produces, from `@brianlusina/ui`:
+- Produces, from `@journal/ui`:
   - `type LinkProps = { href: string; className?: string; children: ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement>; 'aria-label'?: string }`.
   - `LinkProvider: FC<{ component: ComponentType<LinkProps>; children: ReactNode }>`.
   - `Link: FC<LinkProps>`: renders the provided component, or an `<a href>` with the same props when there is none.
@@ -151,7 +151,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
 - [ ] **Step 2: Implement** `cn`, `LinkProvider`/`Link` and `index.ts`. Run. Expected: PASS.
 - [ ] **Step 3: Move the components.** `git mv` each one with its spec and story. Replace the `react-router-dom` imports with `Link` from `../link/LinkProvider`, and the `@/…` aliases with relative imports. Apply the prop changes under Interfaces. The moved specs drop `MemoryRouter` and assert `href` (e.g. `ArticleCard` renders `getByRole('link')` with `href="/article/1/x"`).
 
-  Run the package tests and `bun run --filter @brianlusina/ui test:coverage`. Expected: PASS, ≥ 85% lines.
+  Run the package tests and `bun run --filter @journal/ui test:coverage`. Expected: PASS, ≥ 85% lines.
 - [ ] **Step 4: Blog adapter (Review Focus 5).**
   - Add `const RouterLink = ({ href, ...props }: LinkProps) => <ReactRouterLink to={href} {...props} />` in `apps/blog/src/components/Elements/Link/RouterLink.tsx`.
   - Wrap the app's router children in `<LinkProvider component={RouterLink}>` in `main.tsx` and `MockAppWithRouter.tsx`.
@@ -164,7 +164,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
   - Rerun the CSS identity gate from Task 1, Step 6. Expected: no diff (Review Focus 1, now with the moved components).
   - Then run the full list from Task 1, Step 7.
   - Run `grep -rn "react-router" packages/ui`. Expected: nothing.
-- [ ] **Step 7: Commit** (`feat(ui): router-agnostic Link; move Button, ArticleCard and Tag to @brianlusina/ui`, `Refs #927`). Push.
+- [ ] **Step 7: Commit** (`feat(ui): router-agnostic Link; move Button, ArticleCard and Tag to @journal/ui`, `Refs #927`). Push.
 
   Gate: the preview E2E is green with no baseline changes.
 
@@ -178,7 +178,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
 - Modify: `packages/ui/index.ts`
 
 **Interfaces:**
-- Produces, from `@brianlusina/ui`:
+- Produces, from `@journal/ui`:
   - `type Theme = 'light' | 'dark'`.
   - `THEME_COOKIE = 'theme'`.
   - `themeCookieDomain(hostname: string): string | undefined`: `'.brianlusina.com'` when `hostname` is `brianlusina.com` or ends with `.brianlusina.com`, otherwise `undefined` (host-only).
@@ -219,7 +219,7 @@ Components render a plain `<a href>` unless an app provides its own link compone
   - `.github/workflows/build_app.yml`, only if it builds Storybook by workspace name
   - `docs/ARCHITECTURE.md` (a "Design system" section), `README.md` and `AGENTS.md`
 
-- [ ] **Step 1: Storybook.** Run `bun run --filter @brianlusina/ui storybook:build`. Expected: success, with stories for Button, ArticleCard, Tag and ThemeToggle.
+- [ ] **Step 1: Storybook.** Run `bun run --filter @journal/ui storybook:build`. Expected: success, with stories for Button, ArticleCard, Tag and ThemeToggle.
 
   Check the built iframe's CSS contains `--background` and an `ArticleCard` class such as `rounded-[2.5rem]`. Together these prove the preset and `uiContent` work outside the blog. This is the "Storybook runs from the package" acceptance in #927.
 - [ ] **Step 2: Docs.**
@@ -234,6 +234,6 @@ Components render a plain `<a href>` unless an app provides its own link compone
   - The full list from Task 1, Step 7.
   - The CSS identity gate.
   - `bunx playwright test --project=lib --trace off`.
-- [ ] **Step 4: Commit** (`docs: describe @brianlusina/ui and the theme contract`, `Refs #927`). Push.
+- [ ] **Step 4: Commit** (`docs: describe @journal/ui and the theme contract`, `Refs #927`). Push.
 
   Gate: the preview E2E is green with no baseline changes. Ask Brian before opening the PR against `develop`.

@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/analytics",
+  "name": "@journal/analytics",
   "version": "0.0.0",
   "private": true,
   "description": "Site analytics: GA4 over gtag.js, production-only and consent-gated, plus the search-term sanitisers. No runtime dependencies.",

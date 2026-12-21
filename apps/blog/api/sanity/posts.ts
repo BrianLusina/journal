@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sanitySource, isSanityConfigured } from '@brianlusina/cms/server';
+import { sanitySource, isSanityConfigured } from '@journal/cms/server';
 import { getLimit, getParam, methodNotAllowed, setPostsCache } from '../_routes';
 
 export default async function handler(

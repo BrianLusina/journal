@@ -1,10 +1,10 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { isSanityConfigured, sanitySource } from '@brianlusina/cms/server';
+import { isSanityConfigured, sanitySource } from '@journal/cms/server';
 import postsHandler from './posts';
 import postHandler from './posts/[slug]';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isSanityConfigured: vi.fn(),
   sanitySource: { getPosts: vi.fn(), getPostBySlug: vi.fn() },
 }));

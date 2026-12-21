@@ -1,4 +1,4 @@
-import type { SiteNavLink } from '@brianlusina/ui';
+import type { SiteNavLink } from '@journal/ui';
 import type { EnvName, RegistryConfig } from './registry';
 import { siteUrl } from './urls';
 

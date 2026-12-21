@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sanitySource, isSanityConfigured } from '@brianlusina/cms/server';
+import { sanitySource, isSanityConfigured } from '@journal/cms/server';
 import { methodNotAllowed, setPostsCache, SEARCH_DOCUMENTS_HEADER } from '../_routes';
 
 /** Every listed post, for the search index, without bodies. */

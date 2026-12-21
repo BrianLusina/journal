@@ -1,9 +1,9 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contentfulSource, isContentfulConfigured } from '@brianlusina/cms/server';
+import { contentfulSource, isContentfulConfigured } from '@journal/cms/server';
 import handler from './search-index';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isContentfulConfigured: vi.fn(),
   contentfulSource: { getSearchIndex: vi.fn() },
 }));

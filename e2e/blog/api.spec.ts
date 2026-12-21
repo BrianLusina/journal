@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures';
 import { bypassHeadersFor } from '../lib/env';
 
 // The posts routes' contract on the real host. Unit tests run each handler against mocks; only
-// this shows the deployed function loads (its imports included, such as @brianlusina/cms) and
+// this shows the deployed function loads (its imports included, such as @journal/cms) and
 // answers a page of posts.
 const SOURCES = [
   // rawKey: a key the CMS's own shape has and a unified post doesn't.
@@ -11,7 +11,7 @@ const SOURCES = [
   { source: 'sanity', name: 'Sanity', rawKey: '_type' },
 ] as const;
 
-/** A post as @brianlusina/cms models it, not as the CMS returned it. */
+/** A post as @journal/cms models it, not as the CMS returned it. */
 function expectUnifiedPost(post: Record<string, unknown>, source: string, rawKey: string) {
   expect(post).toMatchObject({
     id: expect.any(String),

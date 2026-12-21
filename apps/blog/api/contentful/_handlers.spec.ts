@@ -1,10 +1,10 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contentfulSource, isContentfulConfigured } from '@brianlusina/cms/server';
+import { contentfulSource, isContentfulConfigured } from '@journal/cms/server';
 import postsHandler from './posts';
 import postHandler from './posts/[slug]';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isContentfulConfigured: vi.fn(),
   contentfulSource: { getPosts: vi.fn(), getPostBySlug: vi.fn() },
 }));

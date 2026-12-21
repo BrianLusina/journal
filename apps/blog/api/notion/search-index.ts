@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { notionSource, isNotionConfigured } from '@brianlusina/cms/server';
+import { notionSource, isNotionConfigured } from '@journal/cms/server';
 import { methodNotAllowed, setPostsCache, SEARCH_DOCUMENTS_HEADER } from '../_routes';
 
 /** Every listed post, for the search index, without bodies. */

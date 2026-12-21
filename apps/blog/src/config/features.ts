@@ -1,4 +1,4 @@
-import { parseFlagList } from '@brianlusina/flags';
+import { parseFlagList } from '@journal/flags';
 import { readEnv } from './runtimeEnv';
 
 /**
@@ -24,7 +24,7 @@ const NAMES = Object.keys(FEATURE_DEFAULTS) as FeatureName[];
  * The defaults with the overrides in raw applied, a comma-separated list such as
  * "search=on,newsletter=off". A bare name turns its feature on. An unknown name or value is
  * skipped (with a warning in development), so a typo never breaks the app. The syntax lives in
- * @brianlusina/flags, shared with apps/sites.
+ * @journal/flags, shared with apps/sites.
  */
 export const parseFeatures = (raw: string | undefined): Features => ({
   ...FEATURE_DEFAULTS,

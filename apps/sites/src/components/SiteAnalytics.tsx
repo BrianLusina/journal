@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { ConsentBanner } from '@brianlusina/ui';
+import { ConsentBanner } from '@journal/ui';
 import { siteAnalytics } from '../analytics';
 
 type Props = { site: 'home' | 'folio'; isProduction: boolean; measurementId: string | undefined };

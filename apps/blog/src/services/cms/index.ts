@@ -1,6 +1,6 @@
 import CmsAdapter from './CMSAdapter';
 import cmsAdapters from './adapters';
-import { createMergedFeed, findPostBySlug, type MergedFeed, type MergedPosts } from '@brianlusina/cms';
+import { createMergedFeed, findPostBySlug, type MergedFeed, type MergedPosts } from '@journal/cms';
 
 export {
   type CmsAdapter,

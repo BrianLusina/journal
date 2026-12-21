@@ -1,9 +1,9 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sanitySource, isSanityConfigured } from '@brianlusina/cms/server';
+import { sanitySource, isSanityConfigured } from '@journal/cms/server';
 import handler from './search-index';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isSanityConfigured: vi.fn(),
   sanitySource: { getSearchIndex: vi.fn() },
 }));

@@ -102,9 +102,9 @@ describe('toolchain left over from Create React App', () => {
   });
 });
 
-// @brianlusina/ui is shared with apps/sites (Astro), which has no React Router. Links go through its
+// @journal/ui is shared with apps/sites (Astro), which has no React Router. Links go through its
 // LinkProvider instead; the blog binds React Router there.
-describe('@brianlusina/ui', () => {
+describe('@journal/ui', () => {
   const sourceFiles = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
       const full = path.join(dir, entry.name);

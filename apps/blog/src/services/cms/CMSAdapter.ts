@@ -1,1 +1,1 @@
-export type { CMSAdapter as default } from '@brianlusina/cms';
+export type { CMSAdapter as default } from '@journal/cms';

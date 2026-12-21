@@ -1,4 +1,4 @@
-import { createAnalytics } from '@brianlusina/analytics';
+import { createAnalytics } from '@journal/analytics';
 import type { SiteId } from './sites/registry';
 
 type SiteAnalytics = ReturnType<typeof createAnalytics>;

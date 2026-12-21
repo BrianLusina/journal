@@ -1,4 +1,4 @@
-import { cloudinaryFromEnv, createIngest } from '@brianlusina/media/server';
+import { cloudinaryFromEnv, createIngest } from '@journal/media/server';
 import { isSanityConfigured } from '../sanity/client';
 import { createGithubProjectSource, githubTokenFromEnv } from './github/source';
 import { sanityProjectSource } from './sanity/source';

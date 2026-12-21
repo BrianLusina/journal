@@ -1,6 +1,6 @@
 import { invalidateByTag } from '@vercel/functions';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createRevalidateHandler, toVercelHandler } from '@brianlusina/server';
+import { createRevalidateHandler, toVercelHandler } from '@journal/server';
 
 /**
  * Invalidates the blog's cached API responses by tag when content changes (see "Freshness" in

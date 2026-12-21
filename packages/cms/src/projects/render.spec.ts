@@ -1,4 +1,4 @@
-import type { ImageRef } from '@brianlusina/media';
+import type { ImageRef } from '@journal/media';
 import { collectImageSources, renderMarkdown, type Resolver } from './render';
 
 const resolver: Resolver = {
