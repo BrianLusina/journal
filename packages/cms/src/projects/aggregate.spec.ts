@@ -92,16 +92,20 @@ describe('loadProjects', () => {
     expect(github.getProjects).toHaveBeenCalledWith({ preview: true });
   });
 
-  it('leaves out a failing source and reports it', async () => {
-    const { items, errors } = await loadProjects([failing('github', 'rate limited'), adapter('sanity', [project({ title: 'B' })])]);
+  it('reports a rejected source in sourceErrors, not errors', async () => {
+    const { items, errors, sourceErrors } = await loadProjects([
+      failing('github', 'rate limited'),
+      adapter('sanity', [project({ title: 'B' })]),
+    ]);
     expect(items.map(p => p.title)).toEqual(['B']);
-    expect(errors.map(e => e.message)).toEqual(['rate limited']);
+    expect(sourceErrors.map(e => e.message)).toEqual(['rate limited']);
+    expect(errors).toEqual([]);
   });
 
   it('rejects when every source fails', async () =>
     expect(loadProjects([failing('github', 'first'), failing('sanity', 'second')])).rejects.toThrow('first'));
 
-  it('lists nothing without sources', async () => expect(loadProjects([])).resolves.toEqual({ items: [], errors: [] }));
+  it('lists nothing without sources', async () => expect(loadProjects([])).resolves.toEqual({ items: [], errors: [], sourceErrors: [] }));
 });
 
 describe('projectSourcesFromEnv', () => {
