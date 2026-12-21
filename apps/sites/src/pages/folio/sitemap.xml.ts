@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({ locals }) => {
   const xml = sitemapXml(
     'folio',
     registry,
-    projects.map(project => `/projects/${project.slug}`),
+    projects.map(project => `/projects/${encodeURIComponent(project.slug)}`),
   );
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 };

@@ -27,6 +27,11 @@ const isProduction = Astro.locals.site?.env === 'production';
         </p>
       ) : (
         <>
+          {content.degraded && (
+            <p role="status" class="mt-6 text-muted-foreground">
+              Some projects couldn't be loaded right now.
+            </p>
+          )}
           <ProjectFilterBar
             client:load
             options={options}
@@ -40,9 +45,9 @@ const isProduction = Astro.locals.site?.env === 'production';
               No projects match these filters. <a href="/" class="underline underline-offset-4">Clear filters</a>
             </p>
           ) : (
-            <ul class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <ul aria-label="Projects" class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {shown.map(project => (
-                <ProjectCard project={project} href={`/projects/${project.slug}`} headingLevel={2} />
+                <ProjectCard project={project} href={`/projects/${encodeURIComponent(project.slug)}`} headingLevel={2} />
               ))}
             </ul>
           )}

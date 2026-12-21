@@ -13,6 +13,21 @@ describe('labels', () => {
     expect(STATUS_LABEL[status]).toBeTruthy();
   });
 
+  it('names each kind exactly', () => {
+    expect(KIND_LABEL).toEqual({
+      oss: 'Open source',
+      work: 'Work',
+      library: 'Library',
+      tool: 'Tool',
+      mobile: 'Mobile',
+      web: 'Web',
+    });
+  });
+
+  it('names each status exactly', () => {
+    expect(STATUS_LABEL).toEqual({ live: 'Live', maintained: 'Maintained', archived: 'Archived', wip: 'In progress' });
+  });
+
   it('words wip as in progress', () => {
     expect(STATUS_LABEL.wip).toBe('In progress');
   });

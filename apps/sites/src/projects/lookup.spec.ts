@@ -19,6 +19,13 @@ describe('lookupProject', () => {
     expect(lookupProject(content(), 'Journal')).toEqual({ kind: 'redirect', location: '/projects/journal' });
   });
 
+  it('encodes the slug in the redirect location', () => {
+    expect(lookupProject(content({ projects: [project('my app')] }), 'My App')).toEqual({
+      kind: 'redirect',
+      location: '/projects/my%20app',
+    });
+  });
+
   it('is not-found when complete and absent', () => {
     expect(lookupProject(content(), 'nope')).toEqual({ kind: 'not-found' });
   });

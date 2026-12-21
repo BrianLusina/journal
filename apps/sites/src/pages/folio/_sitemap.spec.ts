@@ -29,6 +29,13 @@ describe('GET /sitemap.xml (folio)', () => {
     expect(locals.contentDegraded).toBeFalsy();
   });
 
+  it('encodes each slug in its path', async () => {
+    folio(['my app']);
+    const { xml } = await get();
+
+    expect(xml).toContain('/projects/my%20app</loc>');
+  });
+
   it('leaves out drafts', async () => {
     // loadFolio already drops drafts, so a draft never reaches the route.
     folio(['alpha']);

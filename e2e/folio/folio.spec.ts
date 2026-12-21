@@ -8,7 +8,8 @@ test.use({ site: 'folio' });
 // `filters by the URL and links each filter`, `opens a project page` and the list-and-project
 // accessibility test fail. The 404 tests pass either way.
 test.describe('folio', () => {
-  const cards = (page: Page) => page.getByRole('list').filter({ has: page.getByRole('heading', { level: 2 }) }).getByRole('listitem');
+  // Direct children only: each card also holds a list of stack chips.
+  const cards = (page: Page) => page.getByRole('list', { name: 'Projects' }).locator(':scope > li');
 
   test('lists projects', async ({ page }) => {
     await page.goto('/');
@@ -29,8 +30,9 @@ test.describe('folio', () => {
 
     await expect(page).toHaveURL(/[?&]kind=[a-z]+(&|$)/);
     await expect(kinds.getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'true');
-    const count = await cards(page).count();
-    await expect(page.getByText(count === 1 ? '1 project' : `${count} projects`, { exact: true })).toBeVisible();
+    const summary = page.getByText(/^\d+ projects?$/);
+    const count = Number.parseInt((await summary.textContent())!, 10);
+    await expect(cards(page)).toHaveCount(count);
   });
 
   test('opens a project page', async ({ page }) => {

@@ -13,6 +13,6 @@ export function lookupProject(content: FolioContent, slug: string): Lookup {
   if (exact) return { kind: 'found', project: exact };
   const lower = slug.toLowerCase();
   const other = content.projects.find(project => project.slug.toLowerCase() === lower);
-  if (other) return { kind: 'redirect', location: `/projects/${other.slug}` };
+  if (other) return { kind: 'redirect', location: `/projects/${encodeURIComponent(other.slug)}` };
   return content.complete ? { kind: 'not-found' } : { kind: 'unavailable' };
 }
