@@ -123,6 +123,33 @@ describe('the sites middleware', () => {
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
   });
 
+  it('redirects an old folio URL permanently, dropping its query', async () => {
+    const { response, rewrites } = await call('https://folio.brianlusina.com/projects/oss/Journal?owner=BrianLusina');
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe('/projects/journal');
+    expect(response.headers.get('Cache-Control')).toBe('s-maxage=300, stale-while-revalidate=86400');
+    expect(response.headers.get('Vary')).toBeNull();
+    expect(rewrites).toEqual([]);
+  });
+
+  it('keeps an old folio redirect out of every cache when it depends on the cookie, and remembers the override', async () => {
+    const { response, cookiesSet } = await call('https://journal-x.vercel.app/projects/work?site=folio', { vercelEnv: 'preview' });
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe('/?kind=work');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(response.headers.get('Vary')).toBe('Cookie');
+    expect(cookiesSet).toHaveLength(1);
+  });
+
+  it('does not redirect old folio paths on home', async () => {
+    const { response, rewrites } = await call('https://brianlusina.com/projects/oss/Journal');
+
+    expect(response.status).not.toBe(301);
+    expect(rewrites).toEqual(['/home/projects/oss/Journal']);
+  });
+
   it('shows the landing page on a preview without an override, uncached', async () => {
     const { response, rewrites } = await call('https://journal-x.vercel.app/', { vercelEnv: 'preview' });
 

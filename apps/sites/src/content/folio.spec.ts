@@ -2,8 +2,8 @@ import type { UnifiedProject } from '@brianlusina/cms/projects';
 import { CONTENT_TIMEOUT_MS } from './timeout';
 import { loadFolio, type FolioDeps } from './folio';
 
-const published = { id: 'a', draft: false } as UnifiedProject;
-const draft = { id: 'b', draft: true } as UnifiedProject;
+const published = { id: 'a', slug: 'a', draft: false } as UnifiedProject;
+const draft = { id: 'b', slug: 'b', draft: true } as UnifiedProject;
 
 const deps = (over: Partial<FolioDeps> = {}): FolioDeps => ({
   loadProjects: async () => ({ items: [published], errors: [], sourceErrors: [] }),
@@ -20,6 +20,15 @@ describe('loadFolio', () => {
     const folio = await loadFolio(deps({ loadProjects: async () => ({ items: [published, draft], errors: [], sourceErrors: [] }) }));
 
     expect(folio.projects).toEqual([published]);
+  });
+
+  it('reports a project whose slug is reserved, and leaves it out without degrading', async () => {
+    const reserved = { id: 'c', slug: 'OSS', draft: false } as UnifiedProject;
+
+    const folio = await loadFolio(deps({ loadProjects: async () => ({ items: [published, reserved], errors: [], sourceErrors: [] }) }));
+
+    expect(folio).toEqual({ projects: [published], complete: true, degraded: false });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('OSS'));
   });
 
   it('is complete and not degraded when every source loads', async () => {

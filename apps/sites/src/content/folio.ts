@@ -1,4 +1,5 @@
 import { loadProjects, projectSourcesFromEnv, type ProjectList, type UnifiedProject } from '@brianlusina/cms/projects';
+import { RESERVED_SLUGS } from '../sites/legacy';
 import { CONTENT_TIMEOUT_MS, withTimeout } from './timeout';
 
 export type FolioContent = {
@@ -18,7 +19,10 @@ export async function loadFolio(deps: FolioDeps): Promise<FolioContent> {
     for (const error of list.errors) console.error('Folio: project content error', error);
     for (const error of list.sourceErrors) console.error('Folio: project source failed', error);
     const complete = list.sourceErrors.length === 0;
-    return { projects: list.items.filter(project => !project.draft), complete, degraded: !complete };
+    const reserved = list.items.filter(project => (RESERVED_SLUGS as readonly string[]).includes(project.slug.toLowerCase()));
+    for (const project of reserved) console.error(`Folio: project ${project.id} left out: slug "${project.slug}" is reserved`);
+    const projects = list.items.filter(project => !project.draft && !reserved.includes(project));
+    return { projects, complete, degraded: !complete };
   } catch (error) {
     console.error('Folio: Projects load failed', error);
     return { projects: [], complete: false, degraded: true };
