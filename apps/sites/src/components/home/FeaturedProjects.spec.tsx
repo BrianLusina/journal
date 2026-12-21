@@ -31,7 +31,7 @@ describe('FeaturedProjects', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Featured projects' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Alpha' })).toBeInTheDocument();
     expect(screen.getByText('The first one')).toBeInTheDocument();
-    expect(screen.getByText('live')).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
     expect(screen.getByText('2024')).toBeInTheDocument();
     const stack = screen.getByRole('list', { name: 'Stack' });
     expect(within(stack).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Rust', 'WASM']);
@@ -52,7 +52,7 @@ describe('FeaturedProjects', () => {
       />,
     );
 
-    const links = screen.getAllByRole('link', { name: 'Source' });
+    const links = screen.getAllByRole('link', { name: 'Source code of Alpha' });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute('href', 'https://github.com/x/alpha');
   });

@@ -14,8 +14,8 @@ export const SiteHeader: FC<SiteHeaderProps> = ({ links, current, homeHref }) =>
       <div className="flex items-center gap-2 sm:gap-4">
         <nav aria-label="Sites">
           <ul className="flex items-center gap-3 sm:gap-5">
-            {links.map(link => (
-              <li key={link.id}>
+            {links.map((link, index) => (
+              <li key={index}>
                 <a
                   href={link.href}
                   aria-current={link.id === current ? 'true' : undefined}

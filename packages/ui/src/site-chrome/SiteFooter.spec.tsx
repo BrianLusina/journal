@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import { SiteFooter } from './SiteFooter';
 import type { SiteNavLink } from './types';
 
@@ -49,5 +50,35 @@ describe('SiteFooter', () => {
     render(<SiteFooter links={links} current="home" privacyHref="/privacy" contactHref="/contact" social={[]} />);
 
     expect(screen.queryByRole('navigation', { name: 'Social' })).not.toBeInTheDocument();
+  });
+
+  it('renders nav links sharing an id without a duplicate key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<SiteFooter links={[links[0], links[0]]} current="home" privacyHref="/privacy" contactHref="/contact" />);
+
+      expect(screen.getAllByRole('link', { name: links[0].label })).toHaveLength(2);
+
+      expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('renders social links sharing an href without a duplicate key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const social = [
+        { label: 'GitHub', href: 'https://github.com/x' },
+        { label: 'GitHub again', href: 'https://github.com/x' },
+      ];
+      render(<SiteFooter links={links} current="home" privacyHref="/privacy" contactHref="/contact" social={social} />);
+
+      expect(within(screen.getByRole('navigation', { name: 'Social' })).getAllByRole('link')).toHaveLength(2);
+
+      expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });

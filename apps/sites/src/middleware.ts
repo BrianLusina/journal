@@ -3,6 +3,7 @@ import type { RegistryConfig } from './sites/registry';
 import { registry } from './sites/current';
 import { resolveRequest, SITE_COOKIE } from './sites/resolve';
 import { robotsTxt } from './seo/robots';
+import { legacyFolioPath } from './sites/legacy';
 
 const EDGE_CACHE = 's-maxage=300, stale-while-revalidate=86400';
 const NO_STORE = 'private, no-store';
@@ -54,9 +55,17 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
         const { site, env, via, setCookie } = resolution;
         context.locals.site = { id: site, env, via };
         if (setCookie) context.cookies.set(SITE_COOKIE, setCookie, { path: '/', httpOnly: true, sameSite: 'lax', secure: true });
-        const response = await rewrite(`/${site}${url.pathname}${url.search}`);
         // Outside production the cookie can change any page, so only production pages are cached.
         const cookieDependent = via === 'override' || env !== 'production';
+        const legacy = site === 'folio' ? legacyFolioPath(url.pathname) : null;
+        if (legacy) {
+          // The Location is relative, so a preview stays on its own host.
+          return new Response(null, {
+            status: 301,
+            headers: { Location: legacy, 'Cache-Control': cookieDependent ? NO_STORE : EDGE_CACHE, ...(cookieDependent ? { Vary: 'Cookie' } : {}) },
+          });
+        }
+        const response = await rewrite(`/${site}${url.pathname}${url.search}`);
         // Site.astro sets flagsDegraded in its frontmatter, which has run by the time the rewritten
         // response comes back. A page built with fallback flags, or missing content a source failed to
         // give, isn't cached.

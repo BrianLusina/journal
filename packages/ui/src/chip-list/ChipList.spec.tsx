@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import { ChipList } from './ChipList';
 
 describe('ChipList', () => {
@@ -31,5 +32,18 @@ describe('ChipList', () => {
     render(<ChipList label="Stack" items={['a']} className="mt-4" />);
 
     expect(screen.getByRole('list', { name: 'Stack' })).toHaveClass('mt-4', 'flex');
+  });
+
+  it('renders repeated items without a duplicate key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<ChipList label="Stack" items={['Go', 'Go']} />);
+
+      expect(screen.getAllByText('Go')).toHaveLength(2);
+
+      expect(error.mock.calls.map(args => args.join(' ')).filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
