@@ -35,7 +35,11 @@ const SANITIZE_HTML_TREE = [
 // PUBLIC_SENTRY_DSN, and adds its own middleware before src/middleware.ts. It uploads source maps
 // with SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT from the environment. Without the token,
 // nothing is uploaded, so the debug IDs that match maps to files aren't added to every chunk either.
-const sentryBuildOptions = process.env.SENTRY_AUTH_TOKEN ? {} : { sourcemaps: { upload: false, injectDebugIds: false } };
+// Builds send Sentry no telemetry.
+const sentryBuildOptions = {
+  telemetry: false,
+  ...(process.env.SENTRY_AUTH_TOKEN ? {} : { sourcemaps: { upload: false, injectDebugIds: false } }),
+};
 
 // Server-rendered, with no ISR: ISR caches by path, and home and folio share paths across their
 // hostnames (see "apps/sites" in docs/ARCHITECTURE.md).

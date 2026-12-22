@@ -21,6 +21,6 @@ describe('sentryOptions', () => {
 
     expect(options).toMatchObject({ dsn: 'https://k@o0.ingest.sentry.io/1', tracesSampleRate: 0.2 });
     // Sentry 11 replaced sendDefaultPii with dataCollection, which collects all of these by default.
-    expect(options?.dataCollection).toEqual({ userInfo: false, cookies: false, httpHeaders: false, httpBodies: [] });
+    expect(options?.dataCollection).toEqual({ userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false });
   });
 });
