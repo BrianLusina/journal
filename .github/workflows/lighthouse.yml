@@ -60,7 +60,12 @@ jobs:
           LHCI_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
           LHCI_SITE: ${{ matrix.site }}
           LHCI_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET_SITES }}
-        run: bunx @lhci/cli@0.18.0 autorun --config=lighthouserc.cjs
+        run: |
+          if [ -z "$LHCI_BYPASS" ]; then
+            echo "::error::The VERCEL_AUTOMATION_BYPASS_SECRET_SITES secret is missing."
+            exit 1
+          fi
+          bunx @lhci/cli@0.18.0 autorun --config=lighthouserc.cjs
 
       - name: Upload reports
         uses: actions/upload-artifact@v4

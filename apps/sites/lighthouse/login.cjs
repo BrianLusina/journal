@@ -12,11 +12,16 @@ module.exports = async (browser, { url }) => {
       'x-vercel-protection-bypass': process.env.LHCI_BYPASS,
       'x-vercel-set-bypass-cookie': 'true',
     });
-    // The error message would contain the URL, and with it the secret.
-    const response = await page.goto(`${origin}/?${bypass}`).catch(() => {
-      throw new Error(`Bypass request to ${origin} failed`);
+    // Puppeteer's error message would contain the URL, and with it the secret: report its name only.
+    const response = await page.goto(`${origin}/?${bypass}`).catch(err => {
+      throw new Error(`Bypass request to ${origin} failed (${err.name})`);
     });
     if (!response?.ok()) throw new Error(`Bypass request to ${origin} returned ${response?.status()}`);
+    // Vercel redirects away from the bypass URL once it sets the cookie. A page still on it would
+    // have run its scripts with the secret in location.href.
+    if (new URL(page.url()).searchParams.has('x-vercel-protection-bypass')) {
+      throw new Error(`Bypass request to ${origin} did not redirect away from the secret`);
+    }
   }
   await page.close();
 };
