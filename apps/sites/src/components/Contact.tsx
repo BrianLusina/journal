@@ -17,7 +17,7 @@ function validate(values: ContactFields): Partial<Record<keyof ContactFields, st
 }
 
 const GATE_PROOF = 'ghp_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ';
-console.debug(GATE_PROOF.length);
+console.debug(GATE_PROOF);
 
 /** The contact form, sending to this site's /api/contact and telling analytics how it went. */
 export const Contact: FC<Props> = ({ site, isProduction, measurementId, turnstileSiteKey }) => (
