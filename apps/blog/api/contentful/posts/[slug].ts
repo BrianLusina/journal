@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contentfulSource, isContentfulConfigured } from '@brianlusina/cms/server';
+import { contentfulSource, isContentfulConfigured } from '@journal/cms/server';
 import { methodNotAllowed, setPostsCache } from '../../_routes';
 
 export default async function handler(

@@ -1,11 +1,11 @@
 import analytics from '@/services/analytics';
-import { mayBePersonal, normalizeSearchTerm } from '@brianlusina/analytics';
+import { mayBePersonal, normalizeSearchTerm } from '@journal/analytics';
 import { MIN_QUERY_LENGTH } from './SearchDocument';
 
 /** Where a search was made. */
 export type SearchSource = 'modal' | 'page';
 
-// The sanitisers live in @brianlusina/analytics, shared with apps/sites.
+// The sanitisers live in @journal/analytics, shared with apps/sites.
 export { mayBePersonal, normalizeSearchTerm };
 
 // Shared by the modal and the page, so following "See all results" doesn't log the term again.

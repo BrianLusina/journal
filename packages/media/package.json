@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/media",
+  "name": "@journal/media",
   "version": "0.0.0",
   "private": true,
   "description": "Image refs and delivery URLs (Cloudinary, Sanity, remote), and server-only Cloudinary ingest. No runtime dependencies.",

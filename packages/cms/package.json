@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/cms",
+  "name": "@journal/cms",
   "version": "0.0.0",
   "private": true,
   "description": "Unified content models, source adapters and the merged feed. index.ts is browser-safe; server.ts is server-only.",
@@ -21,7 +21,7 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
-    "@brianlusina/media": "workspace:*",
+    "@journal/media": "workspace:*",
     "@notionhq/client": "^5.22.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

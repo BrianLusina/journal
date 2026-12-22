@@ -59,7 +59,7 @@ jobs:
 
       - name: Install the checker
         working-directory: journal
-        run: bun install --frozen-lockfile --filter @brianlusina/cms
+        run: bun install --frozen-lockfile --filter @journal/cms
 
       - name: Check
         env:

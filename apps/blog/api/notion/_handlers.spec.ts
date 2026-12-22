@@ -1,10 +1,10 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { isNotionConfigured, notionSource } from '@brianlusina/cms/server';
+import { isNotionConfigured, notionSource } from '@journal/cms/server';
 import postsHandler from './posts';
 import postHandler from './posts/[slug]';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isNotionConfigured: vi.fn(),
   notionSource: { getPosts: vi.fn(), getPostBySlug: vi.fn() },
 }));

@@ -1,4 +1,4 @@
-# @brianlusina/server
+# @journal/server
 
 Server-side form handling shared by the blog and the sites. `index.ts` is server-only; `schemas.ts` holds the zod schemas and is browser-safe, so forms validate with the same rules the server does.
 

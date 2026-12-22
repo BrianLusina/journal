@@ -1,9 +1,9 @@
-# @brianlusina/flags
+# @journal/flags
 
 Typed feature flags for every app: one registry per app, resolved **remote → env → default**. A provider that throws, or takes longer than `FLAG_PROVIDER_TIMEOUT_MS` (300 ms), is skipped, so a flag service outage never breaks a page. There are no runtime dependencies.
 
 ```ts
-import { defineFlags, resolveFlags, edgeConfigProvider, envProvider } from '@brianlusina/flags';
+import { defineFlags, resolveFlags, edgeConfigProvider, envProvider } from '@journal/flags';
 
 const FLAGS = defineFlags({ analytics: { default: false, description: 'GA4 behind consent', sites: ['home', 'folio'] } });
 const flags = await resolveFlags({ analytics: false }, [edgeConfigProvider(process.env.EDGE_CONFIG), envProvider(process.env.SITES_FEATURES, ['analytics'])]);

@@ -8,7 +8,7 @@
 - **The decision, in pure functions.** A JSON registry (`sites.config.json`, replaceable by a `SITES_CONFIG` env var) maps each environment's hostnames to site ids. `resolveRequest()` turns `(host, path, cookie, VERCEL_ENV)` into exactly one outcome: serve a site, redirect, show the preview landing page, or 404.
 - **The middleware applies it.** It rewrites to that site's internal route prefix (`/home/…`, `/folio/…`).
 - **Cross-site links come from the same registry**, so staging links to staging.
-- **Rendering:** pages are server-rendered on `@astrojs/vercel`, with `Cache-Control` headers and no ISR (see Scope decisions). Styling is `@brianlusina/ui`'s `styles.css` plus its Tailwind 3 preset, through PostCSS.
+- **Rendering:** pages are server-rendered on `@astrojs/vercel`, with `Cache-Control` headers and no ISR (see Scope decisions). Styling is `@journal/ui`'s `styles.css` plus its Tailwind 3 preset, through PostCSS.
 
 **Tech Stack:** Astro 7.4 (`astro@^7.4.13`, Vite 8), `@astrojs/vercel@^11.0.22`, `@astrojs/react@^7.1.9` with React 18.3, Tailwind 3.4 via PostCSS, `@astrojs/check`, Vitest 3, Playwright 1.65, bun 1.3.14.
 
@@ -20,7 +20,7 @@
 - **DNS stays on Namecheap.** Domains are added to the Vercel project explicitly, with no wildcard. Unknown hosts get a 404. **Don't touch the apex or `folio` records** (that's #930). Staging CNAMEs are Brian's, below.
 - **Costs stay on free tiers (Vercel Hobby).** No feature in this PR may need a paid plan.
 - **Current versions only; nothing is ported** from `brianlusina.github.io` or `portfolio`.
-- **Stay on Tailwind 3** until both apps upgrade together. The sites use `@brianlusina/ui`'s preset and `uiContent`.
+- **Stay on Tailwind 3** until both apps upgrade together. The sites use `@journal/ui`'s preset and `uiContent`.
 - **Secrets are server-only.** Nothing secret uses a `PUBLIC_` or `VITE_` prefix.
 - **Coverage ≥ 85% lines** for `apps/sites`.
 - **Dependencies:**
@@ -64,11 +64,11 @@
 
 ---
 
-### Task 1: Scaffold `apps/sites` (Astro 7, React, Vercel adapter, Tailwind 3 + `@brianlusina/ui`)
+### Task 1: Scaffold `apps/sites` (Astro 7, React, Vercel adapter, Tailwind 3 + `@journal/ui`)
 
 **Files:**
 - Create: `apps/sites/package.json`, `astro.config.mjs`, `tsconfig.json`, `postcss.config.cjs`, `tailwind.config.ts`, `vitest.config.ts`
-- Create: `apps/sites/src/layouts/Base.astro` (inlines `themeScript` in `<head>` and imports `@brianlusina/ui/styles.css`)
+- Create: `apps/sites/src/layouts/Base.astro` (inlines `themeScript` in `<head>` and imports `@journal/ui/styles.css`)
 - Create: `apps/sites/src/pages/home/index.astro` and `apps/sites/src/pages/folio/index.astro` (placeholders: an `<h1>` with the site name and a `ThemeToggle` island)
 - Modify: root `package.json` (`dev:sites`, `build:sites`), `.nvmrc`, `Dockerfile` (`COPY apps/sites/package.json apps/sites/`; the P3 policy test requires it)
 
@@ -80,7 +80,7 @@
 - [ ] **Step 1: Node.** Bump `.nvmrc` from `22.16.0` to `22.23.4`, because Astro 7 requires `>=22.23.4` and CI's `setup-node` reads `.nvmrc`. This is a Node patch-level bump. The blog's Vercel project has its own Node setting, so this doesn't change the blog.
 - [ ] **Step 2: Packages.**
   - Add `astro@^7.4.13`, `@astrojs/vercel@^11.0.22`, `@astrojs/react@^7.1.9` and `@astrojs/check@^0.9.12` to `apps/sites`.
-  - Add `react`/`react-dom` `^18.3.1`, `@brianlusina/ui: workspace:*`, and `tailwindcss@^3.4.17` + `autoprefixer@^10.4.21` + `postcss@^8.5.6` at the versions already locked.
+  - Add `react`/`react-dom` `^18.3.1`, `@journal/ui: workspace:*`, and `tailwindcss@^3.4.17` + `autoprefixer@^10.4.21` + `postcss@^8.5.6` at the versions already locked.
   - Add `vitest@^3.2.4` and `typescript@^5.8.3`.
   - Check the lockfile with the set diff from Global Constraints.
 - [ ] **Step 3: Config.**
@@ -96,7 +96,7 @@
   - Run `bun run --filter sites typecheck` (`astro check`: 0 errors) and `lint`.
   - Run the root `test`, `typecheck` and `lint`: every workspace passes, including the repo-policy Dockerfile check.
   - Run `bun run build`: the blog is unchanged, and its CSS is `cmp`-identical to `develop`'s.
-- [ ] **Step 6: Commit** (`feat(sites): scaffold apps/sites on Astro 7 with @brianlusina/ui`, `Refs #928`).
+- [ ] **Step 6: Commit** (`feat(sites): scaffold apps/sites on Astro 7 with @journal/ui`, `Refs #928`).
 
 ### Task 2: Site registry, request resolution and cross-site URLs
 

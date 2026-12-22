@@ -1,6 +1,6 @@
 import type { FC } from 'react';
-import { ContactForm, type ContactFields } from '@brianlusina/ui';
-import { contactSchema } from '@brianlusina/server/schemas';
+import { ContactForm, type ContactFields } from '@journal/ui';
+import { contactSchema } from '@journal/server/schemas';
 import { siteAnalytics } from '../analytics';
 import type { SiteId } from '../sites/registry';
 

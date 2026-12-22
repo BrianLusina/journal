@@ -54,7 +54,7 @@ export const SiteFooter: FC<SiteFooterProps> = ({ links, current, privacyHref, c
         </nav>
       )}
       {children}
-      <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} Brian Lusina</p>
+      <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} {current} has been built with ❤️ and care and tonnes of patience :)</p>
     </div>
   </footer>
 );

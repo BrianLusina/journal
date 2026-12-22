@@ -1,15 +1,15 @@
-# @brianlusina/media
+# @journal/media
 
 Image refs and their delivery URLs, plus server-only Cloudinary ingest. There are no runtime dependencies. `docs/ARCHITECTURE.md` ("Media") says when each locator is used and how Cloudinary is set up.
 
 ```ts
-import { imageUrl, type ImageRef } from '@brianlusina/media';
+import { imageUrl, type ImageRef } from '@journal/media';
 
 const ref: ImageRef = { id: 'logo', alt: 'Logo', locator: { kind: 'sanity', url: 'https://cdn.sanity.io/images/p/d/logo.png' } };
 imageUrl(ref, { width: 800 }); // https://cdn.sanity.io/images/p/d/logo.png?auto=format&w=800
 ```
 
-## Browser-safe (`@brianlusina/media`)
+## Browser-safe (`@journal/media`)
 
 - **`ImageRef`**: `{ id, alt, width?, height?, locator }`.
 - **`ImageLocator`**: `cloudinary` (`cloudName`, `publicId`), `cloudinary-fetch` (`cloudName`, `source`), `sanity` (`url`) or `remote` (`url`).
@@ -19,7 +19,7 @@ imageUrl(ref, { width: 800 }); // https://cdn.sanity.io/images/p/d/logo.png?auto
   - a `remote` URL is returned unchanged;
   - a width that isn't a positive integer throws a `RangeError`.
 
-## Server-only (`@brianlusina/media/server`)
+## Server-only (`@journal/media/server`)
 
 - **`cloudinaryFromEnv(env = process.env)`**: a config from `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`, or `undefined` unless all three are set.
 - **`stableImageId({ repo, path, oid })`**: `github/<repo>/<path without extension>-<oid's first 12 chars>`, slugged.

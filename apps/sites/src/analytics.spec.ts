@@ -1,7 +1,7 @@
-import { createAnalytics } from '@brianlusina/analytics';
+import { createAnalytics } from '@journal/analytics';
 import { siteAnalytics } from './analytics';
 
-vi.mock('@brianlusina/analytics', () => ({ createAnalytics: vi.fn(() => ({})) }));
+vi.mock('@journal/analytics', () => ({ createAnalytics: vi.fn(() => ({})) }));
 
 describe('siteAnalytics', () => {
   it('returns one instance per site', () => {

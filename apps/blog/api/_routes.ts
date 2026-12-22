@@ -1,4 +1,4 @@
-import { CACHE_TAGS } from '@brianlusina/server';
+import { CACHE_TAGS } from '@journal/server';
 import type { VercelResponse } from '@vercel/node';
 
 // Files and folders whose name starts with an underscore are not deployed as functions, so this

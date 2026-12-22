@@ -1,4 +1,4 @@
-import { imageUrl, type ImageRef } from '@brianlusina/media';
+import { imageUrl, type ImageRef } from '@journal/media';
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
 

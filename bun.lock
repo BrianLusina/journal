@@ -20,11 +20,11 @@
       "version": "3.0.0",
       "dependencies": {
         "@apollo/client": "^3.4.16",
-        "@brianlusina/analytics": "workspace:*",
-        "@brianlusina/cms": "workspace:*",
-        "@brianlusina/flags": "workspace:*",
-        "@brianlusina/server": "workspace:*",
-        "@brianlusina/ui": "workspace:*",
+        "@journal/analytics": "workspace:*",
+        "@journal/cms": "workspace:*",
+        "@journal/flags": "workspace:*",
+        "@journal/server": "workspace:*",
+        "@journal/ui": "workspace:*",
         "@hookform/resolvers": "^3.10.0",
         "@radix-ui/react-dialog": "1.1.15",
         "@radix-ui/react-slot": "^1.2.3",
@@ -122,12 +122,12 @@
       "dependencies": {
         "@astrojs/react": "^7.1.9",
         "@astrojs/vercel": "^11.0.22",
-        "@brianlusina/analytics": "workspace:*",
-        "@brianlusina/cms": "workspace:*",
-        "@brianlusina/flags": "workspace:*",
-        "@brianlusina/media": "workspace:*",
-        "@brianlusina/server": "workspace:*",
-        "@brianlusina/ui": "workspace:*",
+        "@journal/analytics": "workspace:*",
+        "@journal/cms": "workspace:*",
+        "@journal/flags": "workspace:*",
+        "@journal/media": "workspace:*",
+        "@journal/server": "workspace:*",
+        "@journal/ui": "workspace:*",
         "@vercel/analytics": "^2.0.1",
         "@vercel/functions": "^3.12.2",
         "astro": "^7.4.13",
@@ -153,7 +153,7 @@
       },
     },
     "packages/analytics": {
-      "name": "@brianlusina/analytics",
+      "name": "@journal/analytics",
       "version": "0.0.0",
       "devDependencies": {
         "@vitest/coverage-v8": "^3.2.4",
@@ -163,10 +163,10 @@
       },
     },
     "packages/cms": {
-      "name": "@brianlusina/cms",
+      "name": "@journal/cms",
       "version": "0.0.0",
       "dependencies": {
-        "@brianlusina/media": "workspace:*",
+        "@journal/media": "workspace:*",
         "@notionhq/client": "^5.22.0",
         "ajv": "^8.20.0",
         "ajv-formats": "^3.0.1",
@@ -186,7 +186,7 @@
       },
     },
     "packages/flags": {
-      "name": "@brianlusina/flags",
+      "name": "@journal/flags",
       "version": "0.0.0",
       "devDependencies": {
         "@types/node": "^22.16.5",
@@ -196,7 +196,7 @@
       },
     },
     "packages/media": {
-      "name": "@brianlusina/media",
+      "name": "@journal/media",
       "version": "0.0.0",
       "devDependencies": {
         "@types/node": "^22.16.5",
@@ -206,7 +206,7 @@
       },
     },
     "packages/server": {
-      "name": "@brianlusina/server",
+      "name": "@journal/server",
       "version": "0.0.0",
       "dependencies": {
         "zod": "^3.25.76",
@@ -220,7 +220,7 @@
       },
     },
     "packages/ui": {
-      "name": "@brianlusina/ui",
+      "name": "@journal/ui",
       "version": "0.0.0",
       "dependencies": {
         "@radix-ui/react-slot": "^1.2.3",
@@ -363,17 +363,17 @@
 
     "@bcoe/v8-coverage": ["@bcoe/v8-coverage@1.0.2", "", {}, "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA=="],
 
-    "@brianlusina/analytics": ["@brianlusina/analytics@workspace:packages/analytics"],
+    "@journal/analytics": ["@journal/analytics@workspace:packages/analytics"],
 
-    "@brianlusina/cms": ["@brianlusina/cms@workspace:packages/cms"],
+    "@journal/cms": ["@journal/cms@workspace:packages/cms"],
 
-    "@brianlusina/flags": ["@brianlusina/flags@workspace:packages/flags"],
+    "@journal/flags": ["@journal/flags@workspace:packages/flags"],
 
-    "@brianlusina/media": ["@brianlusina/media@workspace:packages/media"],
+    "@journal/media": ["@journal/media@workspace:packages/media"],
 
-    "@brianlusina/server": ["@brianlusina/server@workspace:packages/server"],
+    "@journal/server": ["@journal/server@workspace:packages/server"],
 
-    "@brianlusina/ui": ["@brianlusina/ui@workspace:packages/ui"],
+    "@journal/ui": ["@journal/ui@workspace:packages/ui"],
 
     "@bruits/satteri-android-arm64": ["@bruits/satteri-android-arm64@0.11.7", "", { "os": "android", "cpu": "arm64" }, "sha512-ej+1rIKs+yb6/OtcIe1SO22OXjJV0qqUopl5VNZF8Sqc/Pj4m1DXoqBQsPxW5OUYYiDUymIy6hnnn8M78VYk2w=="],
 

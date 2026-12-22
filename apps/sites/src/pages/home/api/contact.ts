@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { createContactHandler, toFetchHandler } from '@brianlusina/server';
+import { createContactHandler, toFetchHandler } from '@journal/server';
 
 // The shared contact handler, mounted on home only: folio links here. Messages say they came from
 // home, whatever the body claims, and need a Turnstile token.

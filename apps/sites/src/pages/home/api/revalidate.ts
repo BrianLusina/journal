@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { invalidateByTag } from '@vercel/functions';
-import { createRevalidateHandler, toFetchHandler } from '@brianlusina/server';
+import { createRevalidateHandler, toFetchHandler } from '@journal/server';
 
 // Invalidates this project's cached pages by tag when content changes (see "Freshness" in
 // docs/ARCHITECTURE.md). Cache tags are scoped to one Vercel project, so the blog has its own.

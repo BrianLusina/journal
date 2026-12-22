@@ -1,4 +1,4 @@
-import { Button, buttonVariants, type ButtonProps } from '@brianlusina/ui';
+import { Button, buttonVariants, type ButtonProps } from '@journal/ui';
 
 export { buttonVariants };
 export type { ButtonProps };

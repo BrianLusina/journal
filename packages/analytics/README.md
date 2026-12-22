@@ -1,4 +1,4 @@
-# @brianlusina/analytics
+# @journal/analytics
 
 GA4 for `apps/sites`, over `gtag.js` with no SDK. There are no runtime dependencies. It also holds the search-term sanitisers the blog uses. See "Analytics and consent" in `docs/ARCHITECTURE.md` for how the sites use it.
 

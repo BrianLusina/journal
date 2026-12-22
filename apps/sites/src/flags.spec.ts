@@ -60,5 +60,5 @@ describe('siteFlags', () => {
 it('is never read from the middleware', () => {
   const middleware = readFileSync(resolve(__dirname, 'middleware.ts'), 'utf8');
 
-  expect(middleware).not.toMatch(/from ['"](\.\/flags|@brianlusina\/flags)['"]/);
+  expect(middleware).not.toMatch(/from ['"](\.\/flags|@journal\/flags)['"]/);
 });

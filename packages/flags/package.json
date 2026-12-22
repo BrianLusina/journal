@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/flags",
+  "name": "@journal/flags",
   "version": "0.0.0",
   "private": true,
   "description": "Typed feature flags: one registry, resolved remote -> env -> default, with env and Edge Config providers. No runtime dependencies.",

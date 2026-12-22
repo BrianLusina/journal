@@ -4,7 +4,7 @@ import { createApiAdapter } from './apiAdapter';
 
 /**
  * Every content source the site reads posts from. Order is priority order when two sources
- * publish the same slug. Adding a source means adding it to @brianlusina/cms and its api/ routes, then listing it here.
+ * publish the same slug. Adding a source means adding it to @journal/cms and its api/ routes, then listing it here.
  * Notion and Sanity are left out while their feature flags are off.
  */
 const cmsAdapters: CMSAdapter[] = [

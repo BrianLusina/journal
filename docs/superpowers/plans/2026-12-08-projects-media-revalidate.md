@@ -6,7 +6,7 @@
 
 **Architecture:**
 - **The `.portfolio.md` contract** is a JSON Schema in `packages/cms`. One parser validates it in three places: the GitHub source, the Sanity source and the reusable CI workflow.
-- **Project sources** live behind a new entry, `@brianlusina/cms/projects`, so the blog's functions never load them. Each source renders its Markdown to sanitised HTML with markdown-it and sanitize-html. The cms CommonJS guard rules out the unified/remark stack. (sanitize-html is ES-only from 2.17.6, so the guard exempts the projects-only dependencies and instead checks they're imported only under `src/projects`, and that the blog never imports the projects entry.)
+- **Project sources** live behind a new entry, `@journal/cms/projects`, so the blog's functions never load them. Each source renders its Markdown to sanitised HTML with markdown-it and sanitize-html. The cms CommonJS guard rules out the unified/remark stack. (sanitize-html is ES-only from 2.17.6, so the guard exempts the projects-only dependencies and instead checks they're imported only under `src/projects`, and that the blog never imports the projects entry.)
 - **`packages/media`** builds Cloudinary delivery URLs from an `ImageRef`, and ingests private-repo images under content-hashed ids.
 - **Freshness:** responses carry Vercel cache tags. A shared revalidate handler, mounted in each Vercel project, maps a webhook payload to tags and calls `invalidateByTag`.
 
@@ -79,7 +79,7 @@ Two PRs, in order. Each leaves `develop` working:
 
 ```
 packages/cms/
-  projects.ts                          new entry: @brianlusina/cms/projects (server-only)
+  projects.ts                          new entry: @journal/cms/projects (server-only)
   scripts/check-portfolio.ts           CLI the reusable workflow runs
   src/projects/
     portfolio.schema.json              the published contract
@@ -186,7 +186,7 @@ docs/portfolio/{README.md,template.portfolio.md}
   `withKey(key, value)` and `withoutKey(key)` rebuild `minimal.portfolio.md` with one field changed. They are test helpers in the spec file.
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/cms test -- portfolio`
+  Run: `bun run --filter @journal/cms test -- portfolio`
   Expected: FAIL, because `parsePortfolioFile` does not exist.
 
 - [ ] **Step 3: Implement.**
@@ -195,7 +195,7 @@ docs/portfolio/{README.md,template.portfolio.md}
   - Create `packages/cms/projects.ts`, exporting the Interfaces above with this header comment: `// Server-only: project sources, rendering and the .portfolio.md contract. The blog never imports this entry.`
 
 - [ ] **Step 4: Run the package's tests, including the CommonJS guard for the three new dependencies.**
-  Run: `bun install && bun run --filter @brianlusina/cms test && bun run --filter @brianlusina/cms typecheck`
+  Run: `bun install && bun run --filter @journal/cms test && bun run --filter @journal/cms typecheck`
   Expected: PASS, including `runtime dependencies › yaml|ajv|ajv-formats loads as CommonJS`.
 
 - [ ] **Step 5: Commit.**
@@ -235,7 +235,7 @@ docs/portfolio/{README.md,template.portfolio.md}
   ```
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/cms test -- check`
+  Run: `bun run --filter @journal/cms test -- check`
   Expected: FAIL, because `checkPortfolio` is not defined.
 
 - [ ] **Step 3: Implement `checkPortfolio`, the CLI, and the template.**
@@ -251,7 +251,7 @@ docs/portfolio/{README.md,template.portfolio.md}
      - `job.workflow_sha` is the commit of the workflow that defines this job (GitHub changelog, August 2026). `github.workflow_sha` would name the caller's own commit.
      - If actionlint 1.7.7 doesn't know `job.workflow_sha` yet, use the newest actionlint release that does. If none does, add a `# actionlint` ignore comment that names this line, and say why.
   3. `oven-sh/setup-bun@v2` with `bun-version: 1.3.14`.
-  4. In `journal/`: `bun install --frozen-lockfile --filter @brianlusina/cms`.
+  4. In `journal/`: `bun install --frozen-lockfile --filter @journal/cms`.
   5. Run `bun journal/packages/cms/scripts/check-portfolio.ts "project/${{ inputs.file }}"`, adding `--today "${{ inputs.today }}"` when the input is set.
   6. Revalidate, only when the event is a push to the default branch:
      - condition: `if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)`;
@@ -309,7 +309,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 - [ ] **Step 7: Run the tests, the CLI cases and actionlint locally.**
   Run:
-  - `bun run --filter @brianlusina/cms test`
+  - `bun run --filter @journal/cms test`
   - `bun packages/cms/scripts/check-portfolio.ts docs/portfolio/template.portfolio.md --today 2026-12-01; echo $?`
   - `bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/stale.portfolio.md --today 2026-12-08; echo $?`
   - `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 .github/workflows/portfolio.yml .github/workflows/portfolio-selftest.yml`. If Docker is unavailable, run actionlint from its release binary.
@@ -341,7 +341,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 - Modify: `docs/ARCHITECTURE.md`, which gets a "Media" section (step 6).
 
 **Interfaces:**
-- Produces from `@brianlusina/media` (browser-safe):
+- Produces from `@journal/media` (browser-safe):
   ```ts
   export type ImageLocator =
     | { kind: 'cloudinary'; cloudName: string; publicId: string }   // ingested
@@ -352,7 +352,7 @@ docs/portfolio/{README.md,template.portfolio.md}
   export type ImageFormat = 'auto' | 'webp' | 'avif' | 'jpg' | 'png';
   export function imageUrl(ref: ImageRef, options?: { width?: number; format?: ImageFormat }): string;
   ```
-- Produces from `@brianlusina/media/server` (server-only):
+- Produces from `@journal/media/server` (server-only):
   ```ts
   export type CloudinaryConfig = { cloudName: string; apiKey: string; apiSecret: string };
   export const CLOUDINARY_TIMEOUT_MS = 5_000;
@@ -404,13 +404,13 @@ docs/portfolio/{README.md,template.portfolio.md}
   ```
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun install && bun run --filter @brianlusina/media test`
+  Run: `bun install && bun run --filter @journal/media test`
   Expected: FAIL, because the modules don't exist yet.
 
 - [ ] **Step 3: Implement `ref.ts`, `cloudinary.ts` and the two entries.**
 
 - [ ] **Step 4: Run them to verify they pass.**
-  Run: `bun run --filter @brianlusina/media test && bun run --filter @brianlusina/media typecheck`
+  Run: `bun run --filter @journal/media test && bun run --filter @journal/media typecheck`
   Expected: PASS, with coverage ≥ 85%.
 
 - [ ] **Step 5: Research the free plan.** Find out what Cloudinary does when the free plan's 25 monthly credits run out: whether delivery stops, uploads stop, or the account is blocked. Cite the source page and the date checked.
@@ -432,11 +432,11 @@ docs/portfolio/{README.md,template.portfolio.md}
 
 **Files:**
 - Create: `packages/cms/src/projects/types.ts`, `packages/cms/src/projects/render.ts`, `packages/cms/src/projects/render.spec.ts`
-- Modify: `packages/cms/package.json` (`markdown-it@^15.0.3`, `sanitize-html@^2.18.2`, `@brianlusina/media: workspace:*`, and devDeps `@types/markdown-it`, `@types/sanitize-html`), `packages/cms/projects.ts`, `packages/cms/index.ts` (type-only export of the model)
+- Modify: `packages/cms/package.json` (`markdown-it@^15.0.3`, `sanitize-html@^2.18.2`, `@journal/media: workspace:*`, and devDeps `@types/markdown-it`, `@types/sanitize-html`), `packages/cms/projects.ts`, `packages/cms/index.ts` (type-only export of the model)
 
 **Interfaces:**
 - Consumes: `ImageRef` and `imageUrl` (Task 3); `PortfolioKind` and `PortfolioStatus` (Task 1).
-- Produces (types also re-exported, type-only, from `@brianlusina/cms`):
+- Produces (types also re-exported, type-only, from `@journal/cms`):
   ```ts
   export type ProjectSource = 'github' | 'sanity';
   export type UnifiedProject = {
@@ -509,14 +509,14 @@ docs/portfolio/{README.md,template.portfolio.md}
   ```
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun install && bun run --filter @brianlusina/cms test -- render`
+  Run: `bun install && bun run --filter @journal/cms test -- render`
   Expected: FAIL, because `renderMarkdown` is not defined.
 
 - [ ] **Step 3: Implement `types.ts` and `render.ts`,** and export them from `projects.ts`. Export the model types, type-only, from `index.ts`.
 
 - [ ] **Step 4: Run the package's tests, including the CommonJS guard.**
-  Run: `bun run --filter @brianlusina/cms test && bun run --filter @brianlusina/cms typecheck`
-  Expected: PASS, including `markdown-it|sanitize-html|@brianlusina/media loads as CommonJS`.
+  Run: `bun run --filter @journal/cms test && bun run --filter @journal/cms typecheck`
+  Expected: PASS, including `markdown-it|sanitize-html|@journal/media loads as CommonJS`.
 
 - [ ] **Step 5: Commit.**
   ```bash
@@ -611,13 +611,13 @@ docs/portfolio/{README.md,template.portfolio.md}
     ```
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/cms test -- github`
+  Run: `bun run --filter @journal/cms test -- github`
   Expected: FAIL, because `createGithubProjectSource` is not defined.
 
 - [ ] **Step 3: Implement `query.ts`, `client.ts`, `map.ts` and `source.ts`,** and export the Produces block from `projects.ts`.
 
 - [ ] **Step 4: Run them to verify they pass.**
-  Run: `bun run --filter @brianlusina/cms test && bun run --filter @brianlusina/cms typecheck`
+  Run: `bun run --filter @journal/cms test && bun run --filter @journal/cms typecheck`
   Expected: PASS.
 
 - [ ] **Step 5: Commit.**
@@ -674,7 +674,7 @@ docs/portfolio/{README.md,template.portfolio.md}
     - "rejects when Sanity fails", rejecting `Sanity query failed: 500`.
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/cms test -- projects/sanity`
+  Run: `bun run --filter @journal/cms test -- projects/sanity`
   Expected: FAIL. The projection test fails because `project` isn't in `schema.json`, and the source isn't defined.
 
 - [ ] **Step 3: Write `projectType.ts`, register it, and regenerate the schema.**
@@ -684,7 +684,7 @@ docs/portfolio/{README.md,template.portfolio.md}
 - [ ] **Step 4: Implement the projection, mapping and source,** and export `sanityProjectSource` from `projects.ts`.
 
 - [ ] **Step 5: Run them to verify they pass.**
-  Run: `bun run --filter @brianlusina/cms test && bun run --filter @brianlusina/cms typecheck`
+  Run: `bun run --filter @journal/cms test && bun run --filter @journal/cms typecheck`
   Expected: PASS.
 
 - [ ] **Step 6: Commit.**
@@ -730,13 +730,13 @@ docs/portfolio/{README.md,template.portfolio.md}
   - **`projects.spec.ts`:** "the blog's server entry never loads project code". It reads `server.ts` and `index.ts` as text and expects no `src/projects/` import except `index.ts`'s `export type`.
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/cms test -- aggregate projects.spec`
+  Run: `bun run --filter @journal/cms test -- aggregate projects.spec`
   Expected: FAIL, because `sortProjects` is not defined.
 
 - [ ] **Step 3: Implement,** and export from `projects.ts`.
 
 - [ ] **Step 4: Run every test in the package and in the blog.**
-  Run: `bun run --filter @brianlusina/cms test && bun run --filter blog test && bun run typecheck`
+  Run: `bun run --filter @journal/cms test && bun run --filter blog test && bun run typecheck`
   Expected: PASS, and the blog is untouched.
 
 - [ ] **Step 5: Commit.**
@@ -798,13 +798,13 @@ docs/portfolio/{README.md,template.portfolio.md}
   - **`adapters.spec.ts`:** "passes the Authorization header through both adapters".
 
 - [ ] **Step 2: Run them to verify they fail.**
-  Run: `bun run --filter @brianlusina/server test -- revalidate adapters`
+  Run: `bun run --filter @journal/server test -- revalidate adapters`
   Expected: FAIL, because `createRevalidateHandler` is not defined and the adapters drop the header.
 
 - [ ] **Step 3: Implement,** and export the Produces block from `packages/server/index.ts`.
 
 - [ ] **Step 4: Run them to verify they pass.**
-  Run: `bun run --filter @brianlusina/server test && bun run --filter @brianlusina/server typecheck`
+  Run: `bun run --filter @journal/server test && bun run --filter @journal/server typecheck`
   Expected: PASS.
 
 - [ ] **Step 5: Commit.**

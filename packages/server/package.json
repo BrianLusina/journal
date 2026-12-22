@@ -1,5 +1,5 @@
 {
-  "name": "@brianlusina/server",
+  "name": "@journal/server",
   "version": "0.0.0",
   "private": true,
   "description": "Server-side form handling shared by the blog and the sites: validation, Turnstile, a per-IP rate limit and Resend delivery. schemas.ts is browser-safe.",

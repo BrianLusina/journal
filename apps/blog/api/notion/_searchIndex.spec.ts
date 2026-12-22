@@ -1,9 +1,9 @@
 import type { Mock } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { notionSource, isNotionConfigured } from '@brianlusina/cms/server';
+import { notionSource, isNotionConfigured } from '@journal/cms/server';
 import handler from './search-index';
 
-vi.mock('@brianlusina/cms/server', () => ({
+vi.mock('@journal/cms/server', () => ({
   isNotionConfigured: vi.fn(),
   notionSource: { getSearchIndex: vi.fn() },
 }));

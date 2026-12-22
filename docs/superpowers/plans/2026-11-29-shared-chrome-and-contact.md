@@ -58,7 +58,7 @@
 
 **Files:**
 - Create in `packages/server/`:
-  - `package.json` (`@brianlusina/server`, private, `main`/`types` `index.ts`, dependency `zod: ^3.25.76`, scripts and devDependencies as in `packages/flags`);
+  - `package.json` (`@journal/server`, private, `main`/`types` `index.ts`, dependency `zod: ^3.25.76`, scripts and devDependencies as in `packages/flags`);
   - `tsconfig.json` and `vitest.config.ts` (copy `packages/flags`'s);
   - `index.ts`, `dependencies.spec.ts` (copy `packages/cms/dependencies.spec.ts`);
   - `src/forms/rateLimit.ts`, `src/forms/turnstile.ts`, `src/forms/handler.ts`, each with a `*.spec.ts` beside it.
@@ -86,7 +86,7 @@
   - `createRateLimiter falls back to the in-memory count when the store rejects`: a rejecting store and an explicit `fallback: memoryStore()`. The first 5 calls return false and the 6th true. Nothing throws.
   - `two limiters sharing one store enforce one limit`: two `createRateLimiter` calls over the same `memoryStore()` share the count (#852's "holds across two instances").
   - `rateLimitStoreFromEnv gives undefined unless both Upstash variables are set`.
-- [ ] **Step 2: Run** `bun run --filter @brianlusina/server test`. Expected: FAIL, the module isn't found.
+- [ ] **Step 2: Run** `bun run --filter @journal/server test`. Expected: FAIL, the module isn't found.
 - [ ] **Step 3: Implement `src/forms/rateLimit.ts`:**
   - Keys come in from the handler as `rl:<form>:<ip>`.
   - `upstashStore` uses `AbortSignal.timeout(timeoutMs)`.
@@ -120,7 +120,7 @@
   - **Defaults:** `rateLimiter` defaults to `createRateLimiter({ store: rateLimitStoreFromEnv(processEnv) })`, created once per handler. `processEnv` defaults to `process.env`.
   - **Logging:** the logs say what Resend answered, as the blog's handler does.
   - **Exports:** `index.ts` exports everything in Produces.
-- [ ] **Step 8: Run** `bun run --filter @brianlusina/server test:coverage && bun run --filter @brianlusina/server typecheck && bun run --filter @brianlusina/server lint`. Expected: PASS, with at least 85% lines. `dependencies.spec.ts` passes for `zod`.
+- [ ] **Step 8: Run** `bun run --filter @journal/server test:coverage && bun run --filter @journal/server typecheck && bun run --filter @journal/server lint`. Expected: PASS, with at least 85% lines. `dependencies.spec.ts` passes for `zod`.
 - [ ] **Step 9: Commit** `feat(server): shared form handler with Turnstile and a durable rate limit` (Refs #935, #852).
 
 ### Task 2: contact handler, adapters, and the blog on the shared handler
@@ -131,9 +131,9 @@
   - `src/contact/contact.ts` and its spec;
   - `src/adapters/vercel.ts`, `src/adapters/fetch.ts`, and `src/adapters/adapters.spec.ts`.
 - Modify in `apps/blog/`:
-  - `shared/forms.ts`: re-export `contactSchema`, `subscribeSchema`, `ContactValues` and `SubscribeValues` from `@brianlusina/server/schemas`, keeping its comment;
+  - `shared/forms.ts`: re-export `contactSchema`, `subscribeSchema`, `ContactValues` and `SubscribeValues` from `@journal/server/schemas`, keeping its comment;
   - `api/contact.ts`, `api/subscribe.ts`;
-  - `package.json`: `@brianlusina/server: workspace:*`.
+  - `package.json`: `@journal/server: workspace:*`.
 - Delete: `apps/blog/api/_forms/handler.ts`. Keep `apps/blog/api/_forms/handlers.spec.ts` as the blog's parity test.
 
 **Interfaces:**
@@ -154,12 +154,12 @@
 - [ ] **Step 2: Write the failing adapter tests** in `src/adapters/adapters.spec.ts`:
   - `toVercelHandler passes method, body and the first forwarded IP, and writes status, headers and JSON`.
   - `toFetchHandler answers a non-JSON body with 400, and writes status, headers and JSON`.
-- [ ] **Step 3: Run** `bun run --filter @brianlusina/server test`. Expected: FAIL, the modules aren't found.
+- [ ] **Step 3: Run** `bun run --filter @journal/server test`. Expected: FAIL, the modules aren't found.
 - [ ] **Step 4: Implement** `schemas.ts`, `contact.ts` and the adapters, and export them from `index.ts` (all but `schemas.ts`, which has its own entry). The blog's `@vercel/node` types are type-only imports.
 - [ ] **Step 5: Switch the blog.**
   - `api/contact.ts` becomes `export default toVercelHandler(createContactHandler({ site: 'blog', turnstile: false }))`.
   - `api/subscribe.ts` becomes `export default toVercelHandler(createSubscribeHandler())`.
-  - `shared/forms.ts` re-exports from `@brianlusina/server/schemas`.
+  - `shared/forms.ts` re-exports from `@journal/server/schemas`.
   - In `handlers.spec.ts`, update the one expected `text` to `'From: Ada <ada@example.com>\nSite: blog\n\nLovely site.'`. That's the spec-required site line, and the only change. Every other case stays as it is.
 - [ ] **Step 6: Run:**
 
@@ -196,12 +196,12 @@
   - `SiteFooter links privacy, contact and every site, then renders its children`: children appear inside the footer, and the year is `new Date().getFullYear()`.
   - `CookieSettingsButton opens the consent settings`: a `consent:open-settings` listener on `window` fires once on click.
   - `NotFound links home`.
-- [ ] **Step 2: Run** `bun run --filter @brianlusina/ui test`. Expected: FAIL, the modules aren't found.
+- [ ] **Step 2: Run** `bun run --filter @journal/ui test`. Expected: FAIL, the modules aren't found.
 - [ ] **Step 3: Implement** the four components with Tailwind utilities and the design tokens (`border-border`, `bg-background`, `text-muted-foreground`, …). Add stories:
   - `SiteHeader`, current `home` and current `folio`;
   - `SiteFooter`, with and without `CookieSettingsButton`;
   - `NotFound`.
-- [ ] **Step 4: Run** `bun run --filter @brianlusina/ui test:coverage && bun run --filter @brianlusina/ui typecheck && bun run storybook:build && bun run build`. Expected: PASS, and the blog's CSS is still identical: the blog scans `uiContentWithoutConsent`, and that list must now also exclude `src/site-chrome/**` and `src/contact/**`.
+- [ ] **Step 4: Run** `bun run --filter @journal/ui test:coverage && bun run --filter @journal/ui typecheck && bun run storybook:build && bun run build`. Expected: PASS, and the blog's CSS is still identical: the blog scans `uiContentWithoutConsent`, and that list must now also exclude `src/site-chrome/**` and `src/contact/**`.
   - Add both globs to `uiContentWithoutConsent` and assert that in `tailwind-preset.spec.ts`. That's this task's red-green on the preset.
   - The sites' Tailwind config keeps the full `uiContent`.
 - [ ] **Step 5: Commit** `feat(ui): shared site header, footer, cookie settings and 404` (Refs #934).
@@ -238,9 +238,9 @@
   - `injects the script once and renders explicitly with the site key`: a fake `window.turnstile`.
   - `passes the token, and undefined on expiry or error`.
   - `removes the widget on unmount`.
-- [ ] **Step 3: Run** `bun run --filter @brianlusina/ui test`. Expected: FAIL, the modules aren't found.
+- [ ] **Step 3: Run** `bun run --filter @journal/ui test`. Expected: FAIL, the modules aren't found.
 - [ ] **Step 4: Implement** both components. The form uses native constraints plus `validate`, with no Zod in `packages/ui`. Stories: idle, field errors, success, and failure (with fetch mocked in the story).
-- [ ] **Step 5: Run** `bun run --filter @brianlusina/ui test:coverage && bun run --filter @brianlusina/ui typecheck && bun run storybook:build`. Expected: PASS.
+- [ ] **Step 5: Run** `bun run --filter @journal/ui test:coverage && bun run --filter @journal/ui typecheck && bun run storybook:build`. Expected: PASS.
 - [ ] **Step 6: Commit** `feat(ui): shared contact form with Turnstile` (Refs #935).
 
 ### Task 5: `apps/sites` chrome, 404, privacy, and no-store for non-GET requests
@@ -290,7 +290,7 @@
     - how to change or withdraw consent: the `Cookie settings` link;
     - how to ask for removal: the contact form.
   - **No placeholders, no personal addresses or phone numbers** (spec §5.4).
-  - `PrivacyPage.astro` renders it inside `Site` with `import { Content, frontmatter } from '@brianlusina/ui/content/privacy.md'`. If Astro can't import Markdown from the workspace package, the ruling is to import it by relative path, `../../../../packages/ui/content/privacy.md`. Record that in the ledger.
+  - `PrivacyPage.astro` renders it inside `Site` with `import { Content, frontmatter } from '@journal/ui/content/privacy.md'`. If Astro can't import Markdown from the workspace package, the ruling is to import it by relative path, `../../../../packages/ui/content/privacy.md`. Record that in the ledger.
 - [ ] **Step 5: Write `e2e/sites/chrome.spec.ts`** (`@smoke`, runs in both the `home` and `folio` projects):
   - `links the other sites and marks this one`: the nav `Sites` has `Home`, `Folio` and `Blog`. The project's own site has `aria-current="true"`. Following the other site's link reaches a page whose header marks that site.
   - `keeps the chosen theme across a reload`: toggle to dark, reload, and `<html>` still has class `dark`.
@@ -318,11 +318,11 @@
   - `apps/sites/src/components/Contact.tsx` and `Contact.spec.tsx`;
   - `e2e/home/contact.spec.ts`.
 - Modify:
-  - `apps/sites/package.json`: `@brianlusina/server: workspace:*`;
+  - `apps/sites/package.json`: `@journal/server: workspace:*`;
   - `apps/sites/src/env.d.ts`: `PUBLIC_TURNSTILE_SITE_KEY` in `ImportMetaEnv`.
 
 **Interfaces:**
-- Consumes: Task 2's `createContactHandler` and `toFetchHandler`, and `contactSchema` from `@brianlusina/server/schemas`; Task 4's `ContactForm`; Task 5's `siteAnalytics`.
+- Consumes: Task 2's `createContactHandler` and `toFetchHandler`, and `contactSchema` from `@journal/server/schemas`; Task 4's `ContactForm`; Task 5's `siteAnalytics`.
 - Produces:
   - `POST /api/contact` on home only: `export const POST: APIRoute = ({ request, clientAddress }) => handle(request, clientAddress)`, where `handle = toFetchHandler(createContactHandler({ site: 'home', turnstile: true }))`, created once at module scope.
   - `Contact: FC<{ site: SiteId; isProduction: boolean; measurementId: string | undefined; turnstileSiteKey: string | undefined }>`: it renders `ContactForm` with `action="/api/contact"`, `validate` from `contactSchema` (Zod `fieldErrors`, first message per field), and `onResult`, which sends `siteAnalytics(...).event({ name: 'contact_submit', outcome })`.

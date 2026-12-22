@@ -46,7 +46,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-      - run: bun install --frozen-lockfile --filter @brianlusina/cms
+      - run: bun install --frozen-lockfile --filter @journal/cms
       - name: An invalid file fails
         run: '! bun packages/cms/scripts/check-portfolio.ts packages/cms/src/projects/__fixtures__/invalid.portfolio.md'
       - name: A stale file fails
