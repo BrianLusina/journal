@@ -25,8 +25,50 @@ permissions:
   contents: read
 
 jobs:
+  # Schedule only. home and folio wait for SMOKE_SITES_LIVE: until the DNS cutover, brianlusina.com
+  # serves the old site. A skipped matrix entry reports skipped, not failed. Production needs no
+  # bypass secret, and the e2e/sites fixture sends no `site` cookie on production hosts.
+  smoke:
+    if: github.event_name == 'schedule' && (matrix.site == 'blog' || vars.SMOKE_SITES_LIVE == 'true')
+    name: smoke (${{ matrix.site }})
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: blog
+            url: https://blog.brianlusina.com
+          - site: home
+            url: https://brianlusina.com
+          - site: folio
+            url: https://folio.brianlusina.com
+    env:
+      CI: 'true'
+      E2E_BASE_URL: ${{ matrix.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Bun
+        run: npm install -g bun@1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Production smoke
+        run: bunx playwright test --project=${{ matrix.site }} --grep @smoke
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.site }}
+          path: playwright-report
+          retention-days: 14
+
   e2e:
-    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
+    if: github.event_name != 'schedule' && (github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success')
     runs-on: ubuntu-latest
     # Same image as e2e-update-baselines.yml, so screenshots match the ones they are compared with.
     container: mcr.microsoft.com/playwright:v1.65.0-noble
@@ -54,12 +96,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Production smoke
-        if: github.event_name == 'schedule'
-        run: bunx playwright test --project=blog --grep @smoke
-
       - name: Full suite
-        if: github.event_name != 'schedule'
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET_SITES: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET_SITES }}
           PII_DENYLIST: ${{ secrets.PII_DENYLIST }}
