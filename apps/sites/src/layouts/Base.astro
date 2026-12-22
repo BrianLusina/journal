@@ -1,6 +1,7 @@
 ---
 import '@brianlusina/ui/styles.css';
 import { themeScript } from '@brianlusina/ui';
+import { sentryTags } from '../monitoring';
 
 interface Props {
   title: string;
@@ -10,10 +11,12 @@ interface Props {
 }
 
 const { title, description, canonical, noindex } = Astro.props;
+// Read by sentry.client.config.ts, so the browser's events carry the same tags as the server's.
+const tags = sentryTags(Astro.locals.site?.id, process.env.VERCEL_ENV);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site={tags.site} data-environment={tags.environment}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

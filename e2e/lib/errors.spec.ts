@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError } from './errors';
+import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError, pathOnly } from './errors';
 
 const base = 'https://b.com';
 
@@ -53,4 +53,14 @@ test('known defects are tolerated only for their own URL and status', () => {
       base,
     ),
   ).toBe(false);
+});
+
+test.describe('pathOnly', () => {
+  test('keeps the path and drops the origin, query and fragment', () => {
+    expect(pathOnly('https://blog.example.test/api/contact?email=a%40b.test#x')).toBe('/api/contact');
+  });
+
+  test('reports an unparseable URL without echoing it', () => {
+    expect(pathOnly('not a url ?email=a@b.test')).toBe('(unparseable URL)');
+  });
 });

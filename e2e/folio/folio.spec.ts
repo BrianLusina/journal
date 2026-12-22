@@ -5,8 +5,8 @@ import { test, expect } from '../sites/fixtures';
 test.use({ site: 'folio' });
 
 // Without CMS env (Sanity, GitHub portfolio) the project list is empty, so `lists projects`,
-// `filters by the URL and links each filter`, `opens a project page` and the list-and-project
-// accessibility test fail. The 404 tests pass either way.
+// `filters by the URL and links each filter` and `opens a project page` fail, and the project-page
+// accessibility tests skip. The list and 404 tests pass either way.
 test.describe('folio', () => {
   // Direct children only: each card also holds a list of stack chips.
   const cards = (page: Page) => page.getByRole('list', { name: 'Projects' }).locator(':scope > li');
@@ -52,14 +52,31 @@ test.describe('folio', () => {
       ({ id, nodes }) => `${id}: ${nodes.map(node => node.target).join(', ')}`,
     );
 
-  test('has no accessibility violations on the list and a project page', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-    expect(await violationsOf(page)).toEqual([]);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const useScheme = async (page: Page) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    };
 
-    await cards(page).first().getByRole('heading', { level: 2 }).getByRole('link').click();
-    await page.waitForLoadState('networkidle');
-    expect(await violationsOf(page)).toEqual([]);
-  });
+    test(`has no accessibility violations on the list in ${colorScheme}`, async ({ page }) => {
+      await useScheme(page);
+
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test(`has no accessibility violations on a project page in ${colorScheme}`, async ({ page }) => {
+      await useScheme(page);
+      test.skip((await cards(page).count()) === 0, 'no published project on this deployment');
+
+      await cards(page).first().getByRole('heading', { level: 2 }).getByRole('link').click();
+      await page.waitForLoadState('networkidle');
+
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await violationsOf(page)).toEqual([]);
+    });
+  }
 
   test.describe('404', () => {
     // The 404 document's status shows up as a failed resource in the console.

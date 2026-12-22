@@ -1,6 +1,6 @@
 ---
 title: Privacy
-updated: 2026-11-29
+updated: 2026-12-22
 ---
 
 These sites are run by Brian Lusina as personal sites: [brianlusina.com](https://brianlusina.com/), [folio.brianlusina.com](https://folio.brianlusina.com/) and [blog.brianlusina.com](https://blog.brianlusina.com/). This page says what they collect, why, and how to change your mind. To ask a question, or to ask for something about you to be removed, use the [contact form](https://brianlusina.com/contact).
@@ -8,6 +8,10 @@ These sites are run by Brian Lusina as personal sites: [brianlusina.com](https:/
 ## Visit counts
 
 Every site uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) to count visits and see which pages are read. It sets no cookies and doesn't identify you: visits are counted from a hash of the request that changes every day.
+
+## Errors and page speed
+
+Errors and page-speed measurements are sent to Sentry, so I can find and fix problems. They carry no cookies and nothing that identifies you.
 
 ## Google Analytics
 
