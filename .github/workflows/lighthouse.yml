@@ -1,6 +1,6 @@
 name: Lighthouse
 
-# Lighthouse CI on every successful yggdrasil (apps/sites) deployment, once per site. Config and
+# Lighthouse CI on every successful yggdrasil (apps/sites) preview deployment, once per site. Config and
 # budgets: apps/sites/lighthouse/lighthouserc.cjs. Other projects' deployments skip the steps.
 on:
   deployment_status:
@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   lighthouse:
-    if: github.event.deployment_status.state == 'success'
+    # Previews only: the site cookie that picks home or folio is ignored on production deployments.
+    if: github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Preview')
     # The environment keeps one deployment's run from masking another's under a required check:
     # GitHub reads the latest run of a name, and journal and yggdrasil deploy the same commit.
     name: ${{ matrix.site }} (${{ github.event.deployment.environment }})

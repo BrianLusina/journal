@@ -19,14 +19,21 @@ test.use({ screenshot: 'off' });
 for (const path of pagePaths) {
   test(`${path} has no PII`, async ({ page }) => {
     const denylist = parseDenylist(process.env.PII_DENYLIST);
-    await page.goto(path);
-    const text = await page.locator('body').innerText();
-    const html = await page.content();
-    const rules = [
-      ...findPii(text, denylist).map(f => f.rule),
-      ...findPii(html, denylist).filter(f => f.rule === 'denylist').map(f => `html ${f.rule}`),
-    ];
-    await page.goto('about:blank');
+    let rules: string[];
+    try {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      // An article shows a loader until its CMS call returns: scan the article, not the loader.
+      if (path.startsWith('/article/')) await expect(page.locator('article').first()).toBeVisible();
+      const text = await page.locator('body').innerText();
+      const html = await page.content();
+      rules = [
+        ...findPii(text, denylist).map(f => f.rule),
+        ...findPii(html, denylist).filter(f => f.rule === 'denylist').map(f => `html ${f.rule}`),
+      ];
+    } finally {
+      // Blank the page even when a wait above fails, before Playwright records the failure.
+      await page.goto('about:blank');
+    }
 
     expect(rules.map(rule => `${path}: ${rule}`)).toEqual([]);
     requireDenylist(process.env);

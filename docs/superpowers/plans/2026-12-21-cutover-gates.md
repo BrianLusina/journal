@@ -245,7 +245,7 @@ describe('parseDenylist', () => {
     - home `/` and folio `/` with content, in dark (the existing tests run light only);
     - a folio detail page reached by clicking the first project card, in both schemes.
 - [ ] **Step 2: Add a `for (const colorScheme of ['light', 'dark'] as const)` loop** to the home and folio main-page axe tests. Add a folio detail-page axe test in both schemes. If the list has no cards, skip it with the reason "no published project on this deployment".
-- [ ] **Step 3: Run it locally.** Run `bunx playwright test --project=home --project=folio --grep axe` against `bun run dev:sites` with real content. Expected: PASS. A violation here is a real defect: fix it in the component under `packages/ui` or `apps/sites`, with a unit test where the component has one.
+- [ ] **Step 3: Run it locally.** Run `bunx playwright test --project=home --project=folio --grep "axe|accessibility violations"` against `bun run dev:sites` with real content. Expected: PASS. A violation here is a real defect: fix it in the component under `packages/ui` or `apps/sites`, with a unit test where the component has one.
 - [ ] **Step 4: Commit** `test(e2e): run axe on every sites page in light and dark`.
 
 ### Task 5: Lighthouse CI per site on yggdrasil previews
