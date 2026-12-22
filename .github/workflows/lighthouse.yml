@@ -11,7 +11,9 @@ permissions:
 jobs:
   lighthouse:
     if: github.event.deployment_status.state == 'success'
-    name: ${{ matrix.site }}
+    # The environment keeps one deployment's run from masking another's under a required check:
+    # GitHub reads the latest run of a name, and journal and yggdrasil deploy the same commit.
+    name: ${{ matrix.site }} (${{ github.event.deployment.environment }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

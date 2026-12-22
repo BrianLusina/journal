@@ -77,7 +77,10 @@ These go beyond the spec or refine it. Each one is cheap to reverse before Task 
 - Set up the Sentry uptime monitor on `https://brianlusina.com` once #930 points the domain at yggdrasil.
 - Add the repository secret `PII_DENYLIST`: one exact string per line.
 - Add the repository variable `SMOKE_SITES_LIVE=true` at cutover (Decision 2).
-- In branch protection, make these required checks: `Guards / bundle`, `Lighthouse / home`, `Lighthouse / folio`, and the E2E run.
+- In branch protection, make these required checks (GitHub lists a check by its job name; the environment in brackets is Vercel's, with an en dash):
+  - `Bundle Guard` (guards.yml);
+  - `home (Preview – yggdrasil)` and `folio (Preview – yggdrasil)` (lighthouse.yml);
+  - `e2e (Preview – yggdrasil)` and the journal's e2e run (e2e.yml): `e2e (Preview – journal)`, or `e2e (Preview)` if Vercel still names the journal's environment bare. Pick the exact names from a PR's checks after the first deployments.
 - Approve the deliberate-violation PR in Task 7, which proves each gate catches what it should.
 
 ---
