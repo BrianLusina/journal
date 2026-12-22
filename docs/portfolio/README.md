@@ -1,6 +1,6 @@
 # Portfolio write-ups
 
-A repository shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page. The folio's project list and pages arrive in P11 of the [sites roadmap](../superpowers/plans/2026-11-12-sites-roadmap.md); until then, opting in only gets the file checked.
+A repository shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page.
 
 ## Opting a repo in
 
@@ -61,7 +61,3 @@ No other fields are allowed. The template's first line points editors that use t
 ## Private repositories
 
 A private repository's project shows no repository link and no star count. Its images can't be served from GitHub, so they are copied to Cloudinary.
-
-## Until the sites deploy the revalidate endpoint
-
-The endpoint the workflow calls ships after this workflow. Until it is deployed, the "Tell the sites" step gets a 404 on default-branch pushes and the run fails; the check itself is unaffected.
