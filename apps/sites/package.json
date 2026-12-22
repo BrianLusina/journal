@@ -24,6 +24,7 @@
     "@brianlusina/media": "workspace:*",
     "@brianlusina/server": "workspace:*",
     "@brianlusina/ui": "workspace:*",
+    "@sentry/astro": "11.29.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.2",
     "astro": "^7.4.13",

@@ -1,6 +1,9 @@
 import { loadRegistry } from './sites/registry';
 import { CACHE_TAG_HEADER, createSiteMiddleware } from './middleware';
 
+const { setTags } = vi.hoisted(() => ({ setTags: vi.fn() }));
+vi.mock('@sentry/astro', () => ({ getIsolationScope: () => ({ setTags }) }));
+
 const registry = loadRegistry({});
 
 const call = async (
@@ -195,5 +198,39 @@ describe('the sites middleware', () => {
     expect(locals.site).toEqual({ id: 'home', env: 'staging', via: 'host' });
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(response.headers.get('Vary')).toBe('Cookie');
+  });
+
+  describe('tags every request for Sentry', () => {
+    beforeEach(() => setTags.mockClear());
+
+    it('with its site and environment', async () => {
+      await call('https://brianlusina.com/', { vercelEnv: 'preview' });
+
+      expect(setTags).toHaveBeenCalledWith({ site: 'home', environment: 'preview' });
+    });
+
+    it('once, not again for the request it rewrote', async () => {
+      await callLikeAstro('https://brianlusina.com/');
+
+      expect(setTags).toHaveBeenCalledTimes(1);
+    });
+
+    it('on a redirect within a site', async () => {
+      await call('https://folio.brianlusina.com/projects/work');
+
+      expect(setTags).toHaveBeenCalledWith({ site: 'folio', environment: 'production' });
+    });
+
+    it("on a redirect host, which resolves no site, as 'none'", async () => {
+      await call('https://www.brianlusina.com/a');
+
+      expect(setTags).toHaveBeenCalledWith({ site: 'none', environment: 'production' });
+    });
+
+    it("on a not-found request, as 'none'", async () => {
+      await call('https://brianlusina.com/home/');
+
+      expect(setTags).toHaveBeenCalledWith({ site: 'none', environment: 'production' });
+    });
   });
 });

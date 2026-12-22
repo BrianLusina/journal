@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
+import sentry from '@sentry/astro/integration';
 
 // The adapter seam: the only line that names the host. A Node build for Docker swaps this for
 // @astrojs/node (#928, spec section 8); add it when there's a need.
@@ -30,12 +31,18 @@ const SANITIZE_HTML_TREE = [
   'source-map-js',
 ];
 
+// Sentry loads sentry.client.config.ts and sentry.server.config.ts, which stay off without
+// PUBLIC_SENTRY_DSN, and adds its own middleware before src/middleware.ts. It uploads source maps
+// with SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT from the environment. Without the token,
+// nothing is uploaded, so the debug IDs that match maps to files aren't added to every chunk either.
+const sentryBuildOptions = process.env.SENTRY_AUTH_TOKEN ? {} : { sourcemaps: { upload: false, injectDebugIds: false } };
+
 // Server-rendered, with no ISR: ISR caches by path, and home and folio share paths across their
 // hostnames (see "apps/sites" in docs/ARCHITECTURE.md).
 export default defineConfig({
   output: 'server',
   adapter,
-  integrations: [react()],
+  integrations: [react(), sentry(sentryBuildOptions)],
   // The dev toolbar's module only exists under `astro dev`; off, so local E2E runs see a clean console.
   devToolbar: { enabled: false },
   vite: {

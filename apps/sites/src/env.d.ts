@@ -24,4 +24,6 @@ interface ImportMetaEnv {
   readonly PUBLIC_GA_MEASUREMENT_ID?: string;
   /** Cloudflare Turnstile's public site key for the contact form. The secret is TURNSTILE_SECRET_KEY. */
   readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
+  /** The Sentry project's DSN, public by design. Unset (locally, in tests and CI builds), Sentry stays off. */
+  readonly PUBLIC_SENTRY_DSN?: string;
 }
