@@ -10,7 +10,8 @@ import { expect, isProductionHost, test } from './fixtures';
 
 // The report is a public artifact: no failure screenshot, and the page is blanked before asserting,
 // so neither a screenshot nor the error context's page snapshot can hold what was found.
-test.use({ screenshot: 'off' });
+// Page errors are recorded without their messages, which could quote what the page showed.
+test.use({ screenshot: 'off', redactPageErrors: true });
 
 function headersFor(url: string, baseURL: string, site: string) {
   const bypass = bypassHeadersFor(url, baseURL, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
@@ -24,7 +25,9 @@ function visibleRules(text: string, denylist: string[]) {
 
 async function scanPage(page: Page, path: string, denylist: string[]) {
   try {
-    await page.goto(path);
+    // Bounded below the per-path budget, so a hung page fails here instead of timing the test out
+    // with the page still showing.
+    await page.goto(path, { timeout: NAVIGATION_MS });
   } catch {
     return [`${path}: navigation failed`];
   }
@@ -37,6 +40,7 @@ async function scanPage(page: Page, path: string, denylist: string[]) {
 }
 
 const SECONDS_PER_PATH = 15;
+const NAVIGATION_MS = 10_000;
 
 test('every page in the sitemap has no PII or placeholders', async ({ page, request, baseURL, site }) => {
   const denylist = parseDenylist(process.env.PII_DENYLIST);
@@ -48,8 +52,12 @@ test('every page in the sitemap has no PII or placeholders', async ({ page, requ
   test.setTimeout((paths.length + 1) * SECONDS_PER_PATH * 1000);
 
   const findings: string[] = [];
-  for (const path of paths) findings.push(...(await scanPage(page, path, denylist)));
-  await page.goto('about:blank');
+  try {
+    for (const path of paths) findings.push(...(await scanPage(page, path, denylist)));
+  } finally {
+    // Blank the page even when a scan throws, before Playwright records the failure.
+    await page.goto('about:blank');
+  }
 
   expect(findings).toEqual([]);
   requireDenylist(process.env);
@@ -60,8 +68,12 @@ test.describe('the 404 page', () => {
   test.use({ allowPageErrors: true });
 
   test('has no PII or placeholders', async ({ page }) => {
-    const findings = await scanPage(page, '/no-such-page', parseDenylist(process.env.PII_DENYLIST));
-    await page.goto('about:blank');
+    let findings: string[];
+    try {
+      findings = await scanPage(page, '/no-such-page', parseDenylist(process.env.PII_DENYLIST));
+    } finally {
+      await page.goto('about:blank');
+    }
 
     expect(findings).toEqual([]);
     requireDenylist(process.env);

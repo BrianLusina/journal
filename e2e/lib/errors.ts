@@ -47,3 +47,12 @@ export function isRelevantConsoleError(
 
   return !CONSOLE_ALLOWLIST.some(entry => entry.pathname.test(error.pathname) && entry.text.test(error.text));
 }
+
+/** A URL's path alone, for reports that must not carry a query string or another host's name. */
+export function pathOnly(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return '(unparseable URL)';
+  }
+}

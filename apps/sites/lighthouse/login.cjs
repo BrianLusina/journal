@@ -12,6 +12,13 @@ module.exports = async (browser, { url }) => {
       'x-vercel-protection-bypass': process.env.LHCI_BYPASS,
       'x-vercel-set-bypass-cookie': 'true',
     });
+    // This visit is not a page view: keep it out of Sentry (lighthouserc's blockedUrlPatterns covers
+    // only the audit). The page is closed below, so the interception never reaches the audit.
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      if (/\.ingest\.([a-z]+\.)?sentry\.io$/.test(new URL(request.url()).hostname)) request.abort();
+      else request.continue();
+    });
     // Puppeteer's error message would contain the URL, and with it the secret: report its name only.
     const response = await page.goto(`${origin}/?${bypass}`).catch(err => {
       throw new Error(`Bypass request to ${origin} failed (${err.name})`);

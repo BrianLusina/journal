@@ -14,14 +14,16 @@ const pagePaths = [...STATIC_ROUTES, ...baseline.map(article => article.path)];
 
 // The report is a public artifact: no failure screenshot, and the page is blanked before asserting,
 // so neither a screenshot nor the error context's page snapshot can hold what was found.
-test.use({ screenshot: 'off' });
+// Page errors are recorded without their messages, which could quote what the page showed.
+test.use({ screenshot: 'off', redactPageErrors: true });
 
 for (const path of pagePaths) {
   test(`${path} has no PII`, async ({ page }) => {
     const denylist = parseDenylist(process.env.PII_DENYLIST);
     let rules: string[];
     try {
-      await page.goto(path, { waitUntil: 'networkidle' });
+      // Bounded below the 30 s test timeout, so a hung page fails here and the finally still blanks it.
+      await page.goto(path, { waitUntil: 'networkidle', timeout: 20_000 });
       // An article shows a loader until its CMS call returns: scan the article, not the loader.
       if (path.startsWith('/article/')) await expect(page.locator('article').first()).toBeVisible();
       const text = await page.locator('body').innerText();

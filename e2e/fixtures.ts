@@ -1,10 +1,15 @@
 import { test as base, expect } from '@playwright/test';
 import { routeWithBypass, unrouteBypass } from './lib/bypass';
-import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError } from './lib/errors';
+import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError, pathOnly } from './lib/errors';
 
 type Options = {
   /** Turns off the automatic console and request error check for one test or file. */
   allowPageErrors: boolean;
+  /**
+   * Records page errors by path and kind only, without their messages or URLs' queries, for tests
+   * whose failure report must not carry what the page showed (the PII scans: the report is public).
+   */
+  redactPageErrors: boolean;
 };
 
 export type PageErrors = { consoleErrors: string[]; requestErrors: string[] };
@@ -22,6 +27,7 @@ const BASE_URL_MISSING =
 
 export const test = base.extend<Options & Fixtures>({
   allowPageErrors: [false, { option: true }],
+  redactPageErrors: [false, { option: true }],
 
   baseURL: async ({ baseURL }, use) => {
     if (!baseURL) throw new Error(BASE_URL_MISSING);
@@ -38,7 +44,7 @@ export const test = base.extend<Options & Fixtures>({
   },
 
   pageErrors: [
-    async ({ page, baseURL, allowPageErrors }, use) => {
+    async ({ page, baseURL, allowPageErrors, redactPageErrors }, use) => {
       const consoleErrors: string[] = [];
       const requestErrors: string[] = [];
       const pathname = () => new URL(page.url()).pathname;
@@ -46,15 +52,18 @@ export const test = base.extend<Options & Fixtures>({
       page.on('console', message => {
         if (message.type() !== 'error') return;
         const error = { text: message.text(), sourceUrl: message.location().url, pathname: pathname() };
-        if (isRelevantConsoleError(error, baseURL!)) consoleErrors.push(`${error.pathname}: ${error.text}`);
+        if (!isRelevantConsoleError(error, baseURL!)) return;
+        consoleErrors.push(`${error.pathname}: ${redactPageErrors ? 'console error (message redacted)' : error.text}`);
       });
       // Uncaught exceptions and unhandled rejections arrive here, not on 'console'.
-      page.on('pageerror', error => consoleErrors.push(`${pathname()}: uncaught ${error.name}: ${error.message}`));
+      page.on('pageerror', error =>
+        consoleErrors.push(`${pathname()}: uncaught ${error.name}${redactPageErrors ? ' (message redacted)' : `: ${error.message}`}`),
+      );
       page.on('requestfailed', request => {
         // A request the page cancels (navigation, AbortController) is not a failure.
         if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
         if (isFirstPartyFailure(request.url(), baseURL!)) {
-          requestErrors.push(`${request.url()}: ${request.failure()?.errorText}`);
+          requestErrors.push(`${redactPageErrors ? pathOnly(request.url()) : request.url()}: ${request.failure()?.errorText}`);
         }
       });
       page.on('response', response => {
@@ -63,7 +72,7 @@ export const test = base.extend<Options & Fixtures>({
           isFirstPartyFailure(response.url(), baseURL!) &&
           !isExpectedFailure(response.url(), response.status())
         ) {
-          requestErrors.push(`${response.url()}: HTTP ${response.status()}`);
+          requestErrors.push(`${redactPageErrors ? pathOnly(response.url()) : response.url()}: HTTP ${response.status()}`);
         }
       });
 

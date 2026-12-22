@@ -75,8 +75,9 @@ jobs:
   e2e:
     if: github.event_name != 'schedule' && (github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success')
     # Named for the deployment environment (as Lighthouse is), so journal's and yggdrasil's runs on
-    # one commit are separate required checks rather than one masking the other.
-    name: e2e (${{ github.event.deployment.environment || inputs.environment || 'journal' }})
+    # one commit are separate required checks rather than one masking the other. A manual run says
+    # so in its name: it tests whatever URL it was given, so it must never satisfy a required check.
+    name: e2e (${{ github.event_name == 'deployment_status' && github.event.deployment.environment || format('manual – {0}', inputs.environment || 'journal') }})
     runs-on: ubuntu-latest
     # Same image as e2e-update-baselines.yml, so screenshots match the ones they are compared with.
     container: mcr.microsoft.com/playwright:v1.65.0-noble
