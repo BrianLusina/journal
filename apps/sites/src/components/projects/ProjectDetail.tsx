@@ -59,7 +59,10 @@ export const ProjectDetail: FC<{ project: UnifiedProject }> = ({ project }) => {
           )}
         </ul>
       )}
-      <div className="prose mt-8" dangerouslySetInnerHTML={{ __html: project.bodyHtml }} />
+      <div
+        className="prose prose-neutral dark:prose-invert max-w-none mt-8 prose-code:before:content-none prose-code:after:content-none"
+        dangerouslySetInnerHTML={{ __html: project.bodyHtml }}
+      />
       <p className="mt-12">
         <a href="/" className={linkClass}>
           All projects
