@@ -1,11 +1,16 @@
 import type { Page } from '@playwright/test';
-import { findForbidden, findPii, PLACEHOLDER_RULES } from '@brianlusina/guards';
+import { findForbidden, findPii, parseDenylist, PLACEHOLDER_RULES } from '@brianlusina/guards';
 import { bypassHeadersFor } from '../lib/env';
 import { requireDenylist, sitemapPaths } from '../lib/pages';
 import { expect, isProductionHost, test } from './fixtures';
 
 // Findings carry a rule and an offset, never the matched text, so a failure never prints PII.
 // Read inside each test, not at load: a missing denylist in CI must fail only these tests, not every run that loads this file.
+// The patterns run even without it, and the missing denylist fails the test only once they pass.
+
+// The report is a public artifact: no failure screenshot, and the page is blanked before asserting,
+// so neither a screenshot nor the error context's page snapshot can hold what was found.
+test.use({ screenshot: 'off' });
 
 function headersFor(url: string, baseURL: string, site: string) {
   const bypass = bypassHeadersFor(url, baseURL, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
@@ -34,7 +39,7 @@ async function scanPage(page: Page, path: string, denylist: string[]) {
 const SECONDS_PER_PATH = 15;
 
 test('every page in the sitemap has no PII or placeholders', async ({ page, request, baseURL, site }) => {
-  const denylist = requireDenylist(process.env);
+  const denylist = parseDenylist(process.env.PII_DENYLIST);
   const url = new URL('/sitemap.xml', baseURL).toString();
   const response = await request.get(url, { headers: headersFor(url, baseURL!, site), maxRedirects: 0 });
   expect(response.status(), 'GET /sitemap.xml').toBe(200);
@@ -42,9 +47,12 @@ test('every page in the sitemap has no PII or placeholders', async ({ page, requ
   expect(paths.length, 'paths in the sitemap').toBeGreaterThan(0);
   test.setTimeout((paths.length + 1) * SECONDS_PER_PATH * 1000);
 
-  for (const path of paths) {
-    expect.soft(await scanPage(page, path, denylist)).toEqual([]);
-  }
+  const findings: string[] = [];
+  for (const path of paths) findings.push(...(await scanPage(page, path, denylist)));
+  await page.goto('about:blank');
+
+  expect(findings).toEqual([]);
+  requireDenylist(process.env);
 });
 
 test.describe('the 404 page', () => {
@@ -52,13 +60,17 @@ test.describe('the 404 page', () => {
   test.use({ allowPageErrors: true });
 
   test('has no PII or placeholders', async ({ page }) => {
-    expect(await scanPage(page, '/no-such-page', requireDenylist(process.env))).toEqual([]);
+    const findings = await scanPage(page, '/no-such-page', parseDenylist(process.env.PII_DENYLIST));
+    await page.goto('about:blank');
+
+    expect(findings).toEqual([]);
+    requireDenylist(process.env);
   });
 });
 
 test('the contact API answers without PII or placeholders', async ({ request, baseURL, site }) => {
-  const denylist = requireDenylist(process.env);
   test.skip(site !== 'home', 'the contact API is mounted on home only');
+  const denylist = parseDenylist(process.env.PII_DENYLIST);
   const url = new URL('/api/contact', baseURL).toString();
   const response = await request.post(url, {
     headers: headersFor(url, baseURL!, site),
@@ -67,4 +79,5 @@ test('the contact API answers without PII or placeholders', async ({ request, ba
   });
 
   expect(visibleRules(await response.text(), denylist).map(rule => `/api/contact: ${rule}`)).toEqual([]);
+  requireDenylist(process.env);
 });
