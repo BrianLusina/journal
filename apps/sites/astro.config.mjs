@@ -1,4 +1,5 @@
-import { defineConfig } from 'astro/config';
+import { createRequire } from 'node:module';
+import { defineConfig, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
 import sentry from '@sentry/astro/integration';
@@ -41,10 +42,34 @@ const sentryBuildOptions = {
   ...(process.env.SENTRY_AUTH_TOKEN ? {} : { sourcemaps: { upload: false, injectDebugIds: false } }),
 };
 
+// The local provider, given each weight's Latin file: Node resolves the package wherever the workspace
+// hoisted it. The npm provider looks only in apps/sites/node_modules, so it finds nothing here.
+const require = createRequire(import.meta.url);
+const fontsourceFamily = (name, id, weights, fallbacks) => ({
+  name,
+  cssVariable: `--font-${id}`,
+  provider: fontProviders.local(),
+  fallbacks,
+  options: {
+    variants: weights.map(weight => ({
+      weight,
+      style: 'normal',
+      src: [require.resolve(`@fontsource/${id}/files/${id}-latin-${weight}-normal.woff2`)],
+    })),
+  },
+});
+
 // Server-rendered, with no ISR: ISR caches by path, and home and folio share paths across their
 // hostnames (see "apps/sites" in docs/ARCHITECTURE.md).
 export default defineConfig({
   output: 'server',
+  // Self-hosted from the @fontsource packages, so builds and pages don't depend on a font CDN. Each
+  // family gets a fallback sized to its metrics, so swapping the font in doesn't move the page:
+  // Google Fonts with display=swap put folio's Lighthouse CLS at 0.22.
+  fonts: [
+    fontsourceFamily('Inter', 'inter', [400, 500, 600, 700], ['system-ui', 'sans-serif']),
+    fontsourceFamily('Merriweather', 'merriweather', [400, 700], ['Georgia', 'serif']),
+  ],
   adapter,
   integrations: [react(), sentry(sentryBuildOptions)],
   // The dev toolbar's module only exists under `astro dev`; off, so local E2E runs see a clean console.
