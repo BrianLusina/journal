@@ -24,6 +24,8 @@
     "@brianlusina/media": "workspace:*",
     "@brianlusina/server": "workspace:*",
     "@brianlusina/ui": "workspace:*",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/merriweather": "^5.3.1",
     "@sentry/astro": "11.29.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.2",
