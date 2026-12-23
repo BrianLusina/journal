@@ -5,9 +5,8 @@ import { test, expect } from './fixtures';
 test('loads its fonts from its own origin, each with a metric-matched fallback', async ({ page, baseURL }) => {
   const fontHosts = new Set<string>();
   page.on('request', request => {
-    if (request.resourceType() === 'font' || request.url().includes('fonts.googleapis.com')) {
-      fontHosts.add(new URL(request.url()).host);
-    }
+    const { host } = new URL(request.url());
+    if (request.resourceType() === 'font' || host === 'fonts.googleapis.com') fontHosts.add(host);
   });
 
   await page.goto('/', { waitUntil: 'networkidle' });
