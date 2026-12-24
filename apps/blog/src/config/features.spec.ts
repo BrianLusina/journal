@@ -13,7 +13,7 @@ describe('parseFeatures', () => {
     delete window.__ENV__;
   });
 
-  // Sanity posts stay off until the source is configured and its datasets are private.
+  // Sanity posts stay off until the source is configured (SANITY_* set).
   it('keeps the sanity source off unless VITE_FEATURES turns it on', () => {
     expect(FEATURE_DEFAULTS).toHaveProperty('sanity', false);
     expect(parseFeatures('sanity=on')).toHaveProperty('sanity', true);
