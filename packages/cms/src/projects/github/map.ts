@@ -64,14 +64,14 @@ function resolver(repo: ListedRepo, commit: string, options: MapOptions): Resolv
       if (ABSOLUTE.test(href)) return refusesGithub(href) ? null : href;
       if (repo.isPrivate) return null;
       const { path, suffix } = splitHref(href);
-      return path && `https://github.com/${GITHUB_OWNER}/${repo.name}/blob/${commit}/${encodePath(path)}${suffix}`;
+      return path && `https://github.com/${repo.owner.login}/${repo.name}/blob/${commit}/${encodePath(path)}${suffix}`;
     },
     image(src) {
       if (ABSOLUTE.test(src)) return refusesGithub(src) ? null : { id: src, alt: '', locator: { kind: 'remote', url: src } };
       const path = splitHref(src).path;
       if (!path) return null;
       if (repo.isPrivate) return options.ingested.get(path) ?? null;
-      const source = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${repo.name}/${commit}/${encodePath(path)}`;
+      const source = `https://raw.githubusercontent.com/${repo.owner.login}/${repo.name}/${commit}/${encodePath(path)}`;
       return {
         id: path,
         alt: '',
@@ -90,12 +90,17 @@ export function relativeImagePaths(cover: string | undefined, bodySources: strin
   return [...new Set(paths)];
 }
 
+/** `github:<repo>` for the token owner's repos, as before organisations were listed; `github:<owner>/<repo>` otherwise. */
+export function projectId(repo: Pick<ListedRepo, 'name' | 'owner'>): string {
+  return repo.owner.login === GITHUB_OWNER ? `github:${repo.name}` : `github:${repo.owner.login}/${repo.name}`;
+}
+
 export function toProject(repo: ListedRepo, commit: string, file: PortfolioFile, options: MapOptions): UnifiedProject {
   const { frontmatter: fm, body } = file;
   const resolve = resolver(repo, commit, options);
   const cover = fm.cover ? resolve.image(fm.cover) : null;
   return {
-    id: `github:${repo.name}`,
+    id: projectId(repo),
     source: 'github',
     slug: repo.name.toLowerCase(),
     title: fm.title,

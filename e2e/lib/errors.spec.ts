@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError } from './errors';
+import { isExpectedFailure, isFirstPartyFailure, isRelevantConsoleError, pathOnly } from './errors';
 
 const base = 'https://b.com';
 
@@ -42,6 +42,11 @@ test('a CMS answering 404 for a slug it does not have is expected', () => {
   expect(isExpectedFailure('https://b.com/api/notion/posts?limit=10', 404)).toBe(false);
 });
 
+test('Sanity answering 404 for a slug it does not have is expected', () => {
+  expect(isExpectedFailure('https://b.com/api/sanity/posts/perspective', 404)).toBe(true);
+  expect(isExpectedFailure('https://b.com/api/sanity/posts?limit=10', 404)).toBe(false);
+});
+
 test('known defects are tolerated only for their own URL and status', () => {
   const related = 'https://b.com/api/notion/posts?limit=10&category=Life';
   expect(isExpectedFailure(related, 502)).toBe(true);
@@ -53,4 +58,14 @@ test('known defects are tolerated only for their own URL and status', () => {
       base,
     ),
   ).toBe(false);
+});
+
+test.describe('pathOnly', () => {
+  test('keeps the path and drops the origin, query and fragment', () => {
+    expect(pathOnly('https://blog.example.test/api/contact?email=a%40b.test#x')).toBe('/api/contact');
+  });
+
+  test('reports an unparseable URL without echoing it', () => {
+    expect(pathOnly('not a url ?email=a@b.test')).toBe('(unparseable URL)');
+  });
 });

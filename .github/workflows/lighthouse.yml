@@ -1,0 +1,80 @@
+name: Lighthouse
+
+# Lighthouse CI on every successful yggdrasil (apps/sites) preview deployment, once per site. Config and
+# budgets: apps/sites/lighthouse/lighthouserc.cjs. Other projects' deployments skip the steps.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    # Previews only: the site cookie that picks home or folio is ignored on production deployments.
+    if: github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Preview')
+    # The environment keeps one deployment's run from masking another's under a required check:
+    # GitHub reads the latest run of a name, and journal and yggdrasil deploy the same commit.
+    name: ${{ matrix.site }} (${{ github.event.deployment.environment }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [home, folio]
+    defaults:
+      run:
+        working-directory: apps/sites/lighthouse
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+
+      # LHCI and Lighthouse need Node >= 22.19, newer than the runner's default.
+      - name: Use Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Use Bun
+        uses: oven-sh/setup-bun@v2
+
+      # Same routing as e2e.yml: an unknown environment throws and fails the job.
+      - name: Check the deployment is yggdrasil
+        id: project
+        env:
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
+        run: |
+          PROJECTS=$(bun ../../../e2e/lib/projects-cli.ts "$DEPLOYMENT_ENVIRONMENT")
+          case " $PROJECTS " in
+            *" --project=home "*) echo "yggdrasil=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Not yggdrasil ($DEPLOYMENT_ENVIRONMENT): skipping." ;;
+          esac
+
+      # login.cjs needs puppeteer. LHCI loads it from ./node_modules first; puppeteer-core downloads
+      # no browser, so LHCI and puppeteer both use the runner's Chrome (CHROME_PATH below).
+      - name: Install puppeteer-core
+        if: steps.project.outputs.yggdrasil == 'true'
+        run: npm install --no-save --no-package-lock --prefix . puppeteer-core@26.2.0
+
+      - name: Lighthouse
+        if: steps.project.outputs.yggdrasil == 'true'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          LHCI_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          LHCI_SITE: ${{ matrix.site }}
+          LHCI_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET_SITES }}
+        run: |
+          if [ -z "$LHCI_BYPASS" ]; then
+            echo "::error::The VERCEL_AUTOMATION_BYPASS_SECRET_SITES secret is missing."
+            exit 1
+          fi
+          bunx @lhci/cli@0.18.0 autorun --config=lighthouserc.cjs
+
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        if: always() && steps.project.outputs.yggdrasil == 'true'
+        with:
+          name: lighthouse-${{ matrix.site }}
+          path: apps/sites/lighthouse/.lighthouseci
+          include-hidden-files: true
+          retention-days: 14

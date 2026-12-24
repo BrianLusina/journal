@@ -1,5 +1,5 @@
 import { test as base, expect } from '../fixtures';
-import { isVercelInsights } from '../lib/env';
+import { isSentryIngest, isVercelInsights } from '../lib/env';
 import registry from '../../apps/sites/sites.config.json';
 
 type SiteId = 'home' | 'folio';
@@ -19,6 +19,8 @@ export const test = base.extend<{ site: SiteId }>({
     // Vercel Web Analytics counts every production page view, test runs included; keep them out. An
     // empty answer rather than an abort, which the error checks would report as a failed request.
     await page.route(url => isVercelInsights(url.toString()), route => route.fulfill({ status: 204, body: '' }));
+    // Sentry would likewise count test runs as visitors' errors and Web Vitals.
+    await page.route(url => isSentryIngest(url.toString()), route => route.fulfill({ status: 200, body: '' }));
     // Every host outside production honours the cookie (a registered staging or local host too);
     // production refuses it, so it is not sent there.
     if (baseURL && !isProductionHost(baseURL)) {

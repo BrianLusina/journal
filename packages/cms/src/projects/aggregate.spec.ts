@@ -146,14 +146,29 @@ describe('projectSourcesFromEnv', () => {
   };
   afterEach(() => vi.unstubAllEnvs());
 
-  it('builds GitHub with ingest, then Sanity, from the environment', () => {
-    expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh', ...CLOUDINARY, ...SANITY })).toEqual(['github', 'sanity']);
-    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh', cloudName: 'demo', ingest: expect.any(Function) });
+  it('builds GitHub with ingest, then each organisation on GitHub, then Sanity, from the environment', () => {
+    vi.mocked(createGithubProjectSource).mockClear();
+    const env = { GITHUB_PORTFOLIO_TOKEN: 'gh', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org', ...CLOUDINARY, ...SANITY };
+    expect(sources(env)).toEqual(['github', 'github', 'sanity']);
+    expect(createGithubProjectSource).toHaveBeenNthCalledWith(1, { token: 'gh', cloudName: 'demo', ingest: expect.any(Function) });
+    expect(createGithubProjectSource).toHaveBeenNthCalledWith(2, {
+      token: 'org',
+      organisation: 'SanctumLabs',
+      cloudName: 'demo',
+      ingest: expect.any(Function),
+    });
 
+    vi.mocked(createGithubProjectSource).mockClear();
     expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh' })).toEqual(['github']);
     expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh' });
 
     expect(sources({ ...CLOUDINARY, ...SANITY })).toEqual(['sanity']);
     expect(sources({})).toEqual([]);
+  });
+
+  it("builds an organisation's source only with its own token", () => {
+    vi.mocked(createGithubProjectSource).mockClear();
+    expect(sources({ GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org' })).toEqual(['github']);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'org', organisation: 'SanctumLabs' });
   });
 });

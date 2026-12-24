@@ -15,7 +15,7 @@ export const CONSOLE_ALLOWLIST: ReadonlyArray<{ pathname: RegExp; text: RegExp }
  */
 const EXPECTED_MISSES: ReadonlyArray<{ url: RegExp; status: number }> = [
   // Opening an article asks every CMS for the slug; the sources that don't have it answer 404.
-  { url: /\/api\/(notion|contentful)\/posts\/[^/?]+$/, status: 404 },
+  { url: /\/api\/(notion|contentful|sanity)\/posts\/[^/?]+$/, status: 404 },
 ];
 
 export const KNOWN_DEFECTS: ReadonlyArray<{ url: RegExp; status: number; issue: string }> = [
@@ -46,4 +46,13 @@ export function isRelevantConsoleError(
   if (status && isExpectedFailure(error.sourceUrl, Number(status))) return false;
 
   return !CONSOLE_ALLOWLIST.some(entry => entry.pathname.test(error.pathname) && entry.text.test(error.text));
+}
+
+/** A URL's path alone, for reports that must not carry a query string or another host's name. */
+export function pathOnly(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return '(unparseable URL)';
+  }
 }

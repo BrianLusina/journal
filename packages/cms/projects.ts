@@ -6,6 +6,7 @@ export { checkPortfolio } from './src/projects/check';
 export {
   createGithubProjectSource,
   githubTokenFromEnv,
+  GITHUB_ORGANISATIONS,
   GITHUB_OWNER,
   PORTFOLIO_TOPIC,
 } from './src/projects/github/source';
