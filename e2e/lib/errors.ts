@@ -15,7 +15,7 @@ export const CONSOLE_ALLOWLIST: ReadonlyArray<{ pathname: RegExp; text: RegExp }
  */
 const EXPECTED_MISSES: ReadonlyArray<{ url: RegExp; status: number }> = [
   // Opening an article asks every CMS for the slug; the sources that don't have it answer 404.
-  { url: /\/api\/(notion|contentful)\/posts\/[^/?]+$/, status: 404 },
+  { url: /\/api\/(notion|contentful|sanity)\/posts\/[^/?]+$/, status: 404 },
 ];
 
 export const KNOWN_DEFECTS: ReadonlyArray<{ url: RegExp; status: number; issue: string }> = [
