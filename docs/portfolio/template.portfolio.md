@@ -28,8 +28,16 @@ What you built, and why this way.
 
 ## Architecture
 
-The main pieces and how they fit together. A diagram helps.
+The main pieces and how they fit together, and why each exists. A diagram helps.
 
-## Outcome
+## How it works
 
-What it does now, and what you learnt.
+The main flow through the system, step by step. A sequence diagram, and a short code snippet where it explains something better than prose.
+
+## Design decisions and trade-offs
+
+The choices that shaped the system, what each one gave up, and why it was worth it.
+
+## Limits
+
+What it doesn't do yet, or does only under conditions, in plain language.
