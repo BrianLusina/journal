@@ -1,6 +1,6 @@
 import { cloudinaryFromEnv, createIngest } from '@brianlusina/media/server';
 import { isSanityConfigured } from '../sanity/client';
-import { createGithubProjectSource, githubTokenFromEnv } from './github/source';
+import { createGithubProjectSource, GITHUB_ORGANISATIONS, githubTokenFromEnv } from './github/source';
 import { sanityProjectSource } from './sanity/source';
 import type { ProjectAdapter, ProjectList, UnifiedProject } from './types';
 
@@ -64,24 +64,30 @@ export async function loadProjects(
   return { items: sortProjects(items), errors, sourceErrors };
 }
 
-/** The GitHub source when GITHUB_PORTFOLIO_TOKEN is set, ingesting private images when Cloudinary is configured. */
-export function githubProjectSourceFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter | undefined {
-  const token = githubTokenFromEnv(env);
-  if (!token) return undefined;
+/**
+ * The GitHub sources, in priority order: the token owner's when GITHUB_PORTFOLIO_TOKEN is set, then
+ * each of GITHUB_ORGANISATIONS whose GITHUB_PORTFOLIO_TOKEN_<ORGANISATION> is set, all ingesting
+ * private images when Cloudinary is configured.
+ */
+export function githubProjectSourcesFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter[] {
+  const adapters: ProjectAdapter[] = [];
   const cloudinary = cloudinaryFromEnv(env);
-  return createGithubProjectSource(
-    cloudinary ? { token, cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) } : { token },
-  );
+  const images = cloudinary ? { cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) } : {};
+  const token = githubTokenFromEnv(env);
+  if (token) adapters.push(createGithubProjectSource({ token, ...images }));
+  for (const organisation of GITHUB_ORGANISATIONS) {
+    const orgToken = githubTokenFromEnv(env, organisation);
+    if (orgToken) adapters.push(createGithubProjectSource({ token: orgToken, organisation, ...images }));
+  }
+  return adapters;
 }
 
 /**
- * The configured sources, in priority order: GitHub (see githubProjectSourceFromEnv), then Sanity
+ * The configured sources, in priority order: GitHub's (see githubProjectSourcesFromEnv), then Sanity
  * when configured (its client reads process.env).
  */
 export function projectSourcesFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter[] {
-  const adapters: ProjectAdapter[] = [];
-  const github = githubProjectSourceFromEnv(env);
-  if (github) adapters.push(github);
+  const adapters = githubProjectSourcesFromEnv(env);
   if (isSanityConfigured()) adapters.push(sanityProjectSource);
   return adapters;
 }

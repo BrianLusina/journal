@@ -1,5 +1,5 @@
 import { createGithubProjectSource } from './github/source';
-import { githubProjectSourceFromEnv, loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
+import { githubProjectSourcesFromEnv, loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
 import type { ProjectAdapter, ProjectSource, UnifiedProject } from './types';
 
 vi.mock('./github/source', async importOriginal => {
@@ -146,21 +146,37 @@ describe('projectSourcesFromEnv', () => {
   };
   afterEach(() => vi.unstubAllEnvs());
 
-  it('builds GitHub with ingest, then Sanity, from the environment', () => {
-    expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh', ...CLOUDINARY, ...SANITY })).toEqual(['github', 'sanity']);
-    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh', cloudName: 'demo', ingest: expect.any(Function) });
+  it('builds GitHub with ingest, then each organisation on GitHub, then Sanity, from the environment', () => {
+    vi.mocked(createGithubProjectSource).mockClear();
+    const env = { GITHUB_PORTFOLIO_TOKEN: 'gh', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org', ...CLOUDINARY, ...SANITY };
+    expect(sources(env)).toEqual(['github', 'github', 'sanity']);
+    expect(createGithubProjectSource).toHaveBeenNthCalledWith(1, { token: 'gh', cloudName: 'demo', ingest: expect.any(Function) });
+    expect(createGithubProjectSource).toHaveBeenNthCalledWith(2, {
+      token: 'org',
+      organisation: 'SanctumLabs',
+      cloudName: 'demo',
+      ingest: expect.any(Function),
+    });
 
+    vi.mocked(createGithubProjectSource).mockClear();
     expect(sources({ GITHUB_PORTFOLIO_TOKEN: 'gh' })).toEqual(['github']);
     expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'gh' });
 
     expect(sources({ ...CLOUDINARY, ...SANITY })).toEqual(['sanity']);
     expect(sources({})).toEqual([]);
   });
+
+  it("builds an organisation's source only with its own token", () => {
+    vi.mocked(createGithubProjectSource).mockClear();
+    expect(sources({ GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org' })).toEqual(['github']);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'org', organisation: 'SanctumLabs' });
+  });
 });
 
-describe('githubProjectSourceFromEnv', () => {
-  it('is the GitHub source with a token, and undefined without one', () => {
-    expect(githubProjectSourceFromEnv({ GITHUB_PORTFOLIO_TOKEN: 'gh' })?.source).toBe('github');
-    expect(githubProjectSourceFromEnv({})).toBeUndefined();
+describe('githubProjectSourcesFromEnv', () => {
+  it("is the owner's source, then each organisation's with a token, and empty without tokens", () => {
+    expect(githubProjectSourcesFromEnv({ GITHUB_PORTFOLIO_TOKEN: 'gh', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org' })).toHaveLength(2);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'org', organisation: 'SanctumLabs' });
+    expect(githubProjectSourcesFromEnv({})).toEqual([]);
   });
 });

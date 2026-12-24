@@ -1,11 +1,9 @@
-import { GITHUB_OWNER } from './query';
-
 export const GITHUB_TIMEOUT_MS = 10_000;
 const API = 'https://api.github.com';
 
 export type GithubClient = {
   graphql<T>(query: string, variables: Record<string, unknown>): Promise<T>;
-  blob(repo: string, oid: string): Promise<Uint8Array>;
+  blob(owner: string, repo: string, oid: string): Promise<Uint8Array>;
 };
 
 /** The GitHub API with `token`. Every request goes to api.github.com, and only there. */
@@ -24,8 +22,8 @@ export function createGithubClient(token: string, doFetch: typeof fetch = fetch)
       if (!data) throw new Error(`GitHub GraphQL error: ${errors?.[0]?.message ?? 'no data'}`);
       return data;
     },
-    async blob(repo: string, oid: string): Promise<Uint8Array> {
-      const response = await doFetch(`${API}/repos/${GITHUB_OWNER}/${encodeURIComponent(repo)}/git/blobs/${oid}`, {
+    async blob(owner: string, repo: string, oid: string): Promise<Uint8Array> {
+      const response = await doFetch(`${API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${oid}`, {
         headers,
         signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       });

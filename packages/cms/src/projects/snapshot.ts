@@ -1,24 +1,24 @@
+import { loadProjects } from './aggregate';
 import { RetryableProjectError } from './github/source';
 import type { ProjectAdapter, UnifiedProject } from './types';
 
 /**
  * GitHub's published projects, taken when the sites are built, so no page waits on GitHub (#1048).
- * `errors` are the content problems the load reported; null means the source isn't configured.
+ * `errors` are the content problems the load reported; null means no GitHub source is configured.
  */
 export type ProjectSnapshot = { items: UnifiedProject[]; errors: string[] } | null;
 
 /**
- * Loads `adapter`'s published projects for a snapshot. Rejects when the source fails, or when an
- * image failed in a way a retry could fix: the build then fails and the last good deployment keeps
- * serving, rather than one that lacks the project or the image until the next build.
+ * Loads the published projects of every source in `adapters` (in priority order: an earlier source
+ * keeps a duplicate slug) for a snapshot. Rejects when any source fails, or when an image failed in
+ * a way a retry could fix: the build then fails and the last good deployment keeps serving, rather
+ * than one that lacks those projects or the image until the next build.
  */
-export async function takeProjectSnapshot(adapter: ProjectAdapter | undefined): Promise<ProjectSnapshot> {
-  if (!adapter) return null;
-  const { items, errors } = await adapter.getProjects();
-  const retryable = errors.filter(error => error instanceof RetryableProjectError);
-  if (retryable.length) {
-    throw new Error(`${adapter.source} projects: ${retryable.map(error => error.message).join('; ')}`);
-  }
+export async function takeProjectSnapshot(adapters: ProjectAdapter[]): Promise<ProjectSnapshot> {
+  if (!adapters.length) return null;
+  const { items, errors, sourceErrors } = await loadProjects(adapters);
+  const failures = [...sourceErrors, ...errors.filter(error => error instanceof RetryableProjectError)];
+  if (failures.length) throw new Error(`GitHub projects: ${failures.map(error => error.message).join('; ')}`);
   return { items, errors: errors.map(error => error.message) };
 }
 
