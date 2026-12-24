@@ -28,9 +28,12 @@ const POST_TYPES: Record<'sanity' | 'contentful', string[]> = {
   contentful: ['blogPost', 'person'],
 };
 
-/** The tags a change invalidates; none for a document type no page shows. */
+/**
+ * The tags a change invalidates; none for a document type no page shows. None for GitHub either: its
+ * projects are snapshotted at build time, so a repo change needs a new deployment instead.
+ */
 export function cacheTagsFor(payload: RevalidatePayload): string[] {
-  if (payload.source === 'github') return [CACHE_TAGS.projects];
+  if (payload.source === 'github') return [];
   if (POST_TYPES[payload.source].includes(payload.type)) return [CACHE_TAGS.posts];
   if (payload.source === 'sanity' && payload.type === 'project') return [CACHE_TAGS.projects];
   if (payload.source === 'sanity' && payload.type === 'profile') return [CACHE_TAGS.profile];
@@ -53,13 +56,23 @@ const answer = (status: number, body: Record<string, unknown>, headers: Record<s
   headers: { ...NO_STORE, ...headers },
 });
 
+/** How long a deploy hook gets to answer. */
+export const DEPLOY_HOOK_TIMEOUT_MS = 10_000;
+
+/** Starts a Vercel deployment through a deploy hook. The URL is a secret, so errors never include it. */
+export async function postDeployHook(url: string, doFetch: typeof fetch = fetch): Promise<void> {
+  const response = await doFetch(url, { method: 'POST', signal: AbortSignal.timeout(DEPLOY_HOOK_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`Deploy hook answered ${response.status}`);
+}
+
 /**
- * Invalidates the cache tags a content change touches. Closed (503) until `secret` is set, and
- * answers only `Authorization: Bearer <secret>`.
+ * Invalidates the cache tags a content change touches, or for a GitHub push calls `redeploy` (503
+ * without it). Closed (503) until `secret` is set, and answers only `Authorization: Bearer <secret>`.
  */
 export function createRevalidateHandler(options: {
   secret: string | undefined;
   invalidate: (tags: string[]) => Promise<void>;
+  redeploy?: () => Promise<void>;
 }): (request: FormRequest) => Promise<FormResponse> {
   return async request => {
     if (request.method !== 'POST') return answer(405, { error: 'Method not allowed' }, { Allow: 'POST' });
@@ -69,6 +82,18 @@ export function createRevalidateHandler(options: {
 
     const parsed = payloadSchema.safeParse(request.body);
     if (!parsed.success) return answer(400, { error: 'Invalid payload' });
+
+    if (parsed.data.source === 'github') {
+      if (!options.redeploy) return answer(503, { error: 'Redeploy is not configured' });
+      try {
+        await options.redeploy();
+      } catch (error) {
+        console.error('Redeploy failed', parsed.data.repo, error);
+        return answer(502, { error: 'Unable to redeploy' });
+      }
+      console.info('Redeploying for', 'github', parsed.data.repo);
+      return answer(200, { revalidated: [], redeployed: true });
+    }
 
     const tags = cacheTagsFor(parsed.data);
     if (tags.length) {

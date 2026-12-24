@@ -64,21 +64,24 @@ export async function loadProjects(
   return { items: sortProjects(items), errors, sourceErrors };
 }
 
+/** The GitHub source when GITHUB_PORTFOLIO_TOKEN is set, ingesting private images when Cloudinary is configured. */
+export function githubProjectSourceFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter | undefined {
+  const token = githubTokenFromEnv(env);
+  if (!token) return undefined;
+  const cloudinary = cloudinaryFromEnv(env);
+  return createGithubProjectSource(
+    cloudinary ? { token, cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) } : { token },
+  );
+}
+
 /**
- * The configured sources, in priority order: GitHub when GITHUB_PORTFOLIO_TOKEN is set (ingesting
- * private images when Cloudinary is), then Sanity when configured (its client reads process.env).
+ * The configured sources, in priority order: GitHub (see githubProjectSourceFromEnv), then Sanity
+ * when configured (its client reads process.env).
  */
 export function projectSourcesFromEnv(env: Record<string, string | undefined> = process.env): ProjectAdapter[] {
   const adapters: ProjectAdapter[] = [];
-  const token = githubTokenFromEnv(env);
-  if (token) {
-    const cloudinary = cloudinaryFromEnv(env);
-    adapters.push(
-      createGithubProjectSource(
-        cloudinary ? { token, cloudName: cloudinary.cloudName, ingest: createIngest(cloudinary) } : { token },
-      ),
-    );
-  }
+  const github = githubProjectSourceFromEnv(env);
+  if (github) adapters.push(github);
   if (isSanityConfigured()) adapters.push(sanityProjectSource);
   return adapters;
 }

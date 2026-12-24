@@ -1,0 +1,31 @@
+name: Sites rebuild
+
+# apps/sites snapshots its GitHub projects at build time (#1048). A push to a portfolio repo
+# redeploys through /api/revalidate; this daily rebuild catches what pushes nothing there: a repo
+# losing the `portfolio` topic, turning private, or being deleted. See "Freshness" in docs/ARCHITECTURE.md.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    name: Rebuild ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production, staging]
+    steps:
+    - name: Call the deploy hook
+      env:
+        # Vercel deploy hook URLs for the sites project (yggdrasil), one per branch.
+        HOOK: ${{ matrix.environment == 'production' && secrets.SITES_DEPLOY_HOOK_PRODUCTION || secrets.SITES_DEPLOY_HOOK_STAGING }}
+      run: |
+        if [ -z "$HOOK" ]; then
+          echo "::error::The ${{ matrix.environment }} deploy hook secret is not set, so its GitHub projects are not refreshed"
+          exit 1
+        fi
+        curl -fsS --retry 3 --max-time 20 -X POST "$HOOK" > /dev/null

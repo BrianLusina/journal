@@ -1,5 +1,5 @@
 import { createGithubProjectSource } from './github/source';
-import { loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
+import { githubProjectSourceFromEnv, loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
 import type { ProjectAdapter, ProjectSource, UnifiedProject } from './types';
 
 vi.mock('./github/source', async importOriginal => {
@@ -155,5 +155,12 @@ describe('projectSourcesFromEnv', () => {
 
     expect(sources({ ...CLOUDINARY, ...SANITY })).toEqual(['sanity']);
     expect(sources({})).toEqual([]);
+  });
+});
+
+describe('githubProjectSourceFromEnv', () => {
+  it('is the GitHub source with a token, and undefined without one', () => {
+    expect(githubProjectSourceFromEnv({ GITHUB_PORTFOLIO_TOKEN: 'gh' })?.source).toBe('github');
+    expect(githubProjectSourceFromEnv({})).toBeUndefined();
   });
 });
