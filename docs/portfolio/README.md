@@ -37,6 +37,16 @@ To check a file locally, from a checkout of this repository:
 bun packages/cms/scripts/check-portfolio.ts path/to/.portfolio.md
 ```
 
+## Writing the page
+
+The page is read by people who may never open the repository, and some can't, because it's private. Many don't use Git. Write for them: someone curious about how the system is built.
+
+- **Describe the system as it is now,** in enough detail that a reader doesn't need the code: the architecture, how the parts interact, the design decisions and their trade-offs, and why each component exists. Use diagrams, and short code snippets where they explain something better than prose.
+- **Name its current limits in plain language,** in one sentence each. For example: what isn't built yet, what depends on configuration, or what it deliberately doesn't do. When a limit goes away, update the page.
+- **Leave out the engineering history and housekeeping.** No bugs that were fixed, issues or pull requests, CI status, test counts, release versions, or dependency upkeep. Those belong in the repository's README, its issues and its pull requests. When a fix changes the architecture, describe the new architecture, not the change.
+- **Credit where the design came from.** If the project follows a tutorial, a book or another project, say so, and say what was added.
+- **Keep it readable.** Aim for documentation, not a log: short sections, plain words, and terms explained the first time they appear.
+
 ## Fields
 
 | Field | Required | Meaning |
