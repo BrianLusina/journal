@@ -162,4 +162,13 @@ describe('postDeployHook', () => {
     expect(error).toEqual(new Error('Deploy hook answered 404'));
     expect((error as Error).message).not.toContain('secret-part');
   });
+
+  it('rejects a request that fails, keeping the secret URL out of the error and its cause', async () => {
+    const doFetch = vi.fn<typeof fetch>(async () => {
+      throw new TypeError(`Failed to parse URL from ${HOOK}`);
+    });
+    const error = (await postDeployHook(HOOK, doFetch).catch((e: Error) => e)) as Error;
+    expect(error).toEqual(new Error('Deploy hook request failed: TypeError'));
+    expect(`${error.message} ${String(error.cause)} ${error.stack}`).not.toContain('secret-part');
+  });
 });

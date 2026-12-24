@@ -19,7 +19,8 @@ export function createGithubClient(token: string, doFetch: typeof fetch = fetch)
       });
       if (!response.ok) throw new Error(`GitHub GraphQL request failed: ${response.status}`);
       const { data, errors } = (await response.json()) as { data?: T; errors?: Array<{ message: string }> };
-      if (!data) throw new Error(`GitHub GraphQL error: ${errors?.[0]?.message ?? 'no data'}`);
+      // Partial data comes with errors: a field GitHub failed to resolve reads as null, never as missing.
+      if (!data || errors?.length) throw new Error(`GitHub GraphQL error: ${errors?.[0]?.message ?? 'no data'}`);
       return data;
     },
     async blob(owner: string, repo: string, oid: string): Promise<Uint8Array> {

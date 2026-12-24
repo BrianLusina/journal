@@ -61,7 +61,13 @@ export const DEPLOY_HOOK_TIMEOUT_MS = 10_000;
 
 /** Starts a Vercel deployment through a deploy hook. The URL is a secret, so errors never include it. */
 export async function postDeployHook(url: string, doFetch: typeof fetch = fetch): Promise<void> {
-  const response = await doFetch(url, { method: 'POST', signal: AbortSignal.timeout(DEPLOY_HOOK_TIMEOUT_MS) });
+  let response: Response;
+  try {
+    response = await doFetch(url, { method: 'POST', signal: AbortSignal.timeout(DEPLOY_HOOK_TIMEOUT_MS) });
+  } catch (error) {
+    // fetch's own errors can quote the URL, so only the error's name is kept.
+    throw new Error(`Deploy hook request failed: ${(error as Error).name}`);
+  }
   if (!response.ok) throw new Error(`Deploy hook answered ${response.status}`);
 }
 

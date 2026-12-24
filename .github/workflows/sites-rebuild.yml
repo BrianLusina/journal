@@ -17,12 +17,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [production, staging]
+        include:
+          - environment: production
+            secret: SITES_DEPLOY_HOOK_PRODUCTION
+          - environment: staging
+            secret: SITES_DEPLOY_HOOK_STAGING
     steps:
     - name: Call the deploy hook
       env:
         # Vercel deploy hook URLs for the sites project (yggdrasil), one per branch.
-        HOOK: ${{ matrix.environment == 'production' && secrets.SITES_DEPLOY_HOOK_PRODUCTION || secrets.SITES_DEPLOY_HOOK_STAGING }}
+        HOOK: ${{ secrets[matrix.secret] }}
       run: |
         if [ -z "$HOOK" ]; then
           echo "::error::The ${{ matrix.environment }} deploy hook secret is not set, so its GitHub projects are not refreshed"

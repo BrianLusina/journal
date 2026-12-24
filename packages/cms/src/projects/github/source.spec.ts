@@ -206,6 +206,11 @@ describe('createGithubProjectSource', () => {
   it('rejects when GitHub answers with an error', async () =>
     expect(list(fakeFetch({ errors: [{ message: 'Bad credentials' }] }))).rejects.toThrow('GitHub GraphQL error: Bad credentials'));
 
+  it('rejects partial data that comes with an error, so a field GitHub failed to resolve is never read as missing', async () =>
+    expect(
+      list(fakeFetch({ ...(fixture('listing') as object), errors: [{ message: 'Something went wrong' }] })),
+    ).rejects.toThrow('GitHub GraphQL error: Something went wrong'));
+
   it('rejects when the request fails', async () => {
     const failing = vi.fn(async () => new Response('', { status: 502 })) as unknown as typeof fetch;
     await expect(list(failing)).rejects.toThrow('GitHub GraphQL request failed: 502');

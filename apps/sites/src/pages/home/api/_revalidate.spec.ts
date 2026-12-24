@@ -43,6 +43,7 @@ describe('POST /api/revalidate', () => {
   });
 
   it('answers a GitHub push with 503 until SITES_DEPLOY_HOOK_URL is set', async () => {
+    vi.stubEnv('SITES_DEPLOY_HOOK_URL', '');
     const response = await post('Bearer s', { source: 'github', repo: 'koin' });
     expect(response.status).toBe(503);
   });
