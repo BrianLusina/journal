@@ -1,13 +1,13 @@
 # Portfolio write-ups
 
-A repository shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page.
+A repository owned by BrianLusina, or by an organisation in `GITHUB_ORGANISATIONS` (`packages/cms/src/projects/github/query.ts`, today SanctumLabs), shows on folio.brianlusina.com when it has the `portfolio` topic and a valid `.portfolio.md` at its root. The file's frontmatter is checked against [`portfolio.schema.json`](../../packages/cms/src/projects/portfolio.schema.json); its body is the project's page.
 
 ## Opting a repo in
 
 1. Add the `portfolio` topic to the repository.
 2. Copy [`template.portfolio.md`](./template.portfolio.md) to `.portfolio.md` at the repository root and fill it in.
 3. Add the caller workflow below as `.github/workflows/portfolio.yml`.
-4. Add the repository secret `PORTFOLIO_REVALIDATE_SECRET`. Its value is the production `REVALIDATE_SECRET` of the sites Vercel project. A user account has no organisation secrets, so set it in each repository.
+4. Add the repository secret `PORTFOLIO_REVALIDATE_SECRET`. Its value is the production `REVALIDATE_SECRET` of the sites Vercel project. A user account has no organisation secrets, so set it in each repository; in an organisation, one organisation secret shared with the opted-in repositories does instead.
 
 The workflow checks the file on every pull request that touches it, and weekly, so a write-up past its review date fails even when nothing changes. On a push to the default branch it also tells the sites to refresh, so the change shows without waiting for the cache.
 
@@ -61,3 +61,11 @@ No other fields are allowed. The template's first line points editors that use t
 ## Private repositories
 
 A private repository's project shows no repository link and no star count. Its images can't be served from GitHub, so they are copied to Cloudinary.
+
+## Organisation repositories
+
+An organisation's repositories are a separate source, read with their own token, so they show only once `GITHUB_PORTFOLIO_TOKEN_<ORGANISATION>` (for SanctumLabs, `GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS`) is set on the sites Vercel project. Make it a fine-grained token whose resource owner is the organisation, read-only on Metadata and Contents, for the repositories you opt in; the organisation may need to approve it.
+
+- A project's page is at `/projects/<repo name>`, as for BrianLusina's repos. When two owners have a repository with the same name, the earlier source's project is shown (BrianLusina's, then the organisations' in `GITHUB_ORGANISATIONS` order) and the other is left out and logged; the pull-request check can't see the clash.
+- When the organisation's source fails or times out, BrianLusina's projects still show, but the pages aren't cached at the edge until it recovers.
+- To add an organisation, add it to `GITHUB_ORGANISATIONS` and set its token.

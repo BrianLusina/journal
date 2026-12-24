@@ -13,6 +13,17 @@ const fixture = (name: string): unknown =>
 
 type Call = { url: string; init: RequestInit; body?: { query: string; variables: Record<string, unknown> } };
 let calls: Call[];
+const isListing = (body: Call['body']) => !!body && /\b(viewer|repositoryOwner)\b/.test(body.query);
+
+/** The listing fixture as `owner`'s organisation listing: every repo moved to `owner`. */
+function orgListing(owner: string): unknown {
+  const { data } = fixture('listing') as { data: { viewer: { repositories: { nodes: Array<Record<string, unknown>> } } } };
+  for (const node of data.viewer.repositories.nodes) {
+    node.owner = { login: owner };
+    node.url = String(node.url).replace('/BrianLusina/', `/${owner}/`);
+  }
+  return { data: { repositoryOwner: data.viewer } };
+}
 
 /** A fetch that answers the listing with `pages` (in order), blob-id queries with BLOB, and blob reads with PNG. */
 function fakeFetch(...pages: unknown[]): typeof fetch {
@@ -24,7 +35,7 @@ function fakeFetch(...pages: unknown[]): typeof fetch {
     if (url.includes('/git/blobs/')) {
       return Response.json({ content: Buffer.from(PNG).toString('base64'), encoding: 'base64' });
     }
-    if (body?.query.includes('viewer')) return Response.json(pages[page++]);
+    if (isListing(body)) return Response.json(pages[page++]);
     const data: Record<string, Record<string, { oid: string }>> = {};
     for (const key of Object.keys(body?.variables ?? {}).filter(k => k.startsWith('n'))) {
       const repo: Record<string, { oid: string }> = {};
@@ -109,8 +120,8 @@ describe('createGithubProjectSource', () => {
       cloudName: 'demo',
       publicId: `github/private-app/docs/cover-${BLOB.slice(0, 12)}`,
     });
-    const blobQuery = calls.find(c => c.body && !c.body.query.includes('viewer'))!;
-    expect(blobQuery.body!.variables).toMatchObject({ n0: 'private-app', e0_0: `2222222222222222222222222222222222222222:docs/cover.png` });
+    const blobQuery = calls.find(c => c.body && !isListing(c.body))!;
+    expect(blobQuery.body!.variables).toMatchObject({ w0: 'BrianLusina', n0: 'private-app', e0_0: `2222222222222222222222222222222222222222:docs/cover.png` });
     expect(blobQuery.body!.query).not.toContain('private-app');
   });
 
@@ -177,6 +188,13 @@ describe('createGithubProjectSource', () => {
     await expect(list(failing)).rejects.toThrow('GitHub GraphQL request failed: 502');
   });
 
+  it("lists the token owner's repos through viewer", async () => {
+    await list(fakeFetch(fixture('listing')));
+    const listing = calls.find(c => isListing(c.body))!;
+    expect(listing.body!.query).toContain('viewer');
+    expect(listing.body!.query).toContain('ownerAffiliations: OWNER');
+  });
+
   it('sends the token only to api.github.com', async () => {
     await list(fakeFetch(fixture('listing')));
     expect(calls.length).toBeGreaterThan(2);
@@ -187,10 +205,55 @@ describe('createGithubProjectSource', () => {
   });
 });
 
+describe('createGithubProjectSource for an organisation', () => {
+  const org = (doFetch: typeof fetch, deps: object = { cloudName: 'demo', ingest }) =>
+    createGithubProjectSource({ token: TOKEN, organisation: 'SanctumLabs', fetch: doFetch, ...deps }).getProjects();
+
+  it("lists the organisation's repos through repositoryOwner, without filtering by affiliation", async () => {
+    const { items } = await org(fakeFetch(orgListing('SanctumLabs')));
+    expect(items.map(p => p.id)).toEqual(['github:SanctumLabs/journal', 'github:SanctumLabs/private-app']);
+    expect(items.map(p => p.slug)).toEqual(['journal', 'private-app']);
+    const listing = calls.find(c => isListing(c.body))!;
+    expect(listing.body!.query).toContain('repositoryOwner(login: $owner)');
+    expect(listing.body!.query).not.toContain('ownerAffiliations');
+    expect(listing.body!.variables).toEqual({ owner: 'SanctumLabs', cursor: null });
+  });
+
+  it("links to the organisation's repo", async () => {
+    const journal = (await org(fakeFetch(orgListing('SanctumLabs')))).items.find(p => p.slug === 'journal')!;
+    expect(journal.links.repo).toBe('https://github.com/SanctumLabs/journal');
+    expect(journal.bodyHtml).toContain(`href="https://github.com/SanctumLabs/journal/blob/${COMMIT}/docs/setup.md"`);
+  });
+
+  it("reads a private repo's images from the organisation", async () => {
+    await org(fakeFetch(orgListing('SanctumLabs')));
+    const blobQuery = calls.find(c => c.body && !isListing(c.body))!;
+    expect(blobQuery.body!.variables).toMatchObject({ w0: 'SanctumLabs', n0: 'private-app' });
+    expect(blobQuery.body!.query).not.toContain('SanctumLabs');
+    const blobs = calls.filter(c => c.url.includes('/git/blobs/'));
+    expect(blobs.length).toBeGreaterThan(0);
+    for (const { url } of blobs) expect(url).toMatch(/^https:\/\/api\.github\.com\/repos\/SanctumLabs\/private-app\/git\/blobs\//);
+  });
+
+  it('names repos with their owner in errors', async () => {
+    const { errors } = await org(fakeFetch(orgListing('SanctumLabs')));
+    expect(errors.map(e => e.message)).toContain('SanctumLabs/no-file: .portfolio.md not found');
+  });
+
+  it('rejects when GitHub knows no such owner', async () =>
+    expect(org(fakeFetch({ data: { repositoryOwner: null } }))).rejects.toThrow('GitHub owner SanctumLabs not found'));
+});
+
 describe('githubTokenFromEnv', () => {
   it('reads GITHUB_PORTFOLIO_TOKEN', () => expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN: 't' })).toBe('t'));
   it('is undefined when unset or empty', () => {
     expect(githubTokenFromEnv({})).toBeUndefined();
     expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN: '' })).toBeUndefined();
+  });
+  it("reads only an organisation's own token for it", () => {
+    expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN: 't', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'o' }, 'SanctumLabs')).toBe('o');
+    expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN: 't' }, 'SanctumLabs')).toBeUndefined();
+    expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN: 't', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: '' }, 'SanctumLabs')).toBeUndefined();
+    expect(githubTokenFromEnv({ GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'o' })).toBeUndefined();
   });
 });
