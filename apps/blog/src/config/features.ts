@@ -9,7 +9,7 @@ export const FEATURE_DEFAULTS = {
   newsletter: false,
   search: false,
   notion: true,
-  // Sanity posts: off until the source is configured and its datasets are private.
+  // Sanity posts: off until the source is configured (SANITY_* set).
   sanity: false,
   legal: false,
   explore: false,

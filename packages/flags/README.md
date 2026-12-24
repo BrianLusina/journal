@@ -42,7 +42,7 @@ Feature flags turn a feature on or off per environment without a code change. Th
 |---|---|---|
 | `newsletter` | off | The newsletter signup: `NewsLetterSection` on the home page, `NewsLetterCTA` after articles, and the "Join Our Community" section on the About page. |
 | `search` | off | Site search (see [Search](../../docs/ARCHITECTURE.md#search)): the navbar search button and its shortcuts, and the `/search` page, which is not found while the flag is off. The dialog and the search index load with `lazy()` and `import()` on first use, the dialog inside its own `ErrorBoundary`, so a chunk that fails again after the one reload (see [Error handling and observability](../../docs/ARCHITECTURE.md#error-handling-and-observability)) drops the dialog, not the navbar. |
-| `sanity` | off | Sanity as a post source, like `notion`: while it is off, `/api/sanity` is never called. Turn it on only once `SANITY_*` is set and the datasets are private. |
+| `sanity` | off | Sanity as a post source, like `notion`: while it is off, `/api/sanity` is never called. Turn it on only once `SANITY_*` is set. |
 | `notion` | on | Notion as a post source. While it is off, `createApiAdapter('notion')` is not registered, so the site never calls `/api/notion` and Notion posts are neither listed nor found by slug. `api/notion` itself is not gated. |
 
 **Setting flags.** `VITE_FEATURES` holds overrides as a comma-separated list, such as `newsletter=on,search=off`. A value is `on`/`off`, `true`/`false` or `1`/`0` (any case), and a bare name means on. A flag the list doesn't name keeps its default. An unknown name, an unknown value or a malformed entry is skipped, with a `console.warn` in development, so a typo never breaks the app. Flags are read once when the page loads.
