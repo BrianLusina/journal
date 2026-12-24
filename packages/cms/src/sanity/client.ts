@@ -1,5 +1,5 @@
 // The Sanity credentials are server only. Do not prefix these variables with VITE_: Vite inlines those
-// into the browser bundle. The datasets are private, so every read needs the token.
+// into the browser bundle. Every read sends the token, although the datasets are public (private ones need a paid plan).
 function config() {
   return {
     projectId: process.env.SANITY_PROJECT_ID,
