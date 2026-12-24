@@ -1,5 +1,5 @@
 import type { FormRequest, FormResponse } from '../forms/handler';
-import { cacheTagsFor, createRevalidateHandler, type RevalidatePayload } from './revalidate';
+import { cacheTagsFor, createRevalidateHandler, DEPLOY_HOOK_TIMEOUT_MS, postDeployHook, type RevalidatePayload } from './revalidate';
 
 const SECRET = 'a-long-random-test-secret';
 // Rest parameters, so an explicit `undefined` (no header, no secret) isn't replaced by a default.
@@ -11,15 +11,17 @@ const sanityPost = { source: 'sanity', type: 'blogPost', slug: 'hello' };
 
 let invalidate: ReturnType<typeof vi.fn<(tags: string[]) => Promise<void>>>;
 let responses: FormResponse[];
+let redeploy: ReturnType<typeof vi.fn<() => Promise<void>>> | undefined;
 const handle = async (request: FormRequest, ...configured: [secret?: string]) => {
   const secret = configured.length ? configured[0] : SECRET;
-  const response = await createRevalidateHandler({ secret, invalidate })(request);
+  const response = await createRevalidateHandler({ secret, invalidate, redeploy })(request);
   responses.push(response);
   return response;
 };
 
 beforeEach(() => {
   invalidate = vi.fn(async () => undefined);
+  redeploy = vi.fn(async () => undefined);
   responses = [];
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -37,7 +39,7 @@ describe('cacheTagsFor', () => {
     [{ source: 'sanity', type: 'profile' }, ['profile']],
     [{ source: 'sanity', type: 'experience' }, ['experience']],
     [{ source: 'sanity', type: 'siteSettings' }, ['site-settings']],
-    [{ source: 'github', repo: 'journal' }, ['projects']],
+    [{ source: 'github', repo: 'journal' }, []],
     [{ source: 'sanity', type: 'sanity.imageAsset' }, []],
     [{ source: 'contentful', type: 'author' }, []],
     // Only Sanity's home content types count: a Contentful type named like them shows nothing.
@@ -92,10 +94,30 @@ describe('createRevalidateHandler', () => {
     expect(console.info).toHaveBeenCalledWith('Revalidated', 'sanity', ['posts']);
   });
 
-  it('invalidates projects for a GitHub push', async () => {
+  it('redeploys for a GitHub push, since its projects are snapshotted at build time', async () => {
     const response = await handle(post({ source: 'github', repo: 'journal' }));
-    expect(response).toMatchObject({ status: 200, body: { revalidated: ['projects'] } });
-    expect(invalidate).toHaveBeenCalledWith(['projects']);
+    expect(response).toMatchObject({ status: 200, body: { revalidated: [], redeployed: true } });
+    expect(redeploy).toHaveBeenCalledOnce();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('answers a GitHub push with 503 when no redeploy is configured', async () => {
+    redeploy = undefined;
+    const response = await handle(post({ source: 'github', repo: 'journal' }));
+    expect(response).toMatchObject({ status: 503, body: { error: 'Redeploy is not configured' } });
+    expect(response.headers?.['Cache-Control']).toBe('private, no-store');
+  });
+
+  it('reports a failed redeploy', async () => {
+    redeploy!.mockRejectedValue(new Error('Deploy hook answered 500'));
+    const response = await handle(post({ source: 'github', repo: 'journal' }));
+    expect(response).toMatchObject({ status: 502, body: { error: 'Unable to redeploy' } });
+    expect(console.error).toHaveBeenCalledWith('Redeploy failed', 'journal', expect.any(Error));
+  });
+
+  it('never redeploys for a CMS change', async () => {
+    await handle(post(sanityPost));
+    expect(redeploy).not.toHaveBeenCalled();
   });
 
   it('answers an unknown document type without invalidating', async () => {
@@ -121,5 +143,32 @@ describe('createRevalidateHandler', () => {
     await handle(post(sanityPost));
     expect(responses.map(r => r.status)).toEqual([405, 503, 401, 400, 200, 502]);
     for (const response of responses) expect(response.headers?.['Cache-Control']).toBe('private, no-store');
+  });
+});
+
+describe('postDeployHook', () => {
+  const HOOK = 'https://api.vercel.com/v1/integrations/deploy/prj_x/secret-part';
+
+  it('POSTs to the hook with a timeout', async () => {
+    const doFetch = vi.fn<typeof fetch>(async () => Response.json({ job: { id: 'j' } }, { status: 201 }));
+    await postDeployHook(HOOK, doFetch);
+    expect(doFetch).toHaveBeenCalledWith(HOOK, { method: 'POST', signal: expect.any(AbortSignal) });
+    expect(DEPLOY_HOOK_TIMEOUT_MS).toBeLessThanOrEqual(10_000);
+  });
+
+  it('rejects on a non-2xx answer, without the secret URL in the message', async () => {
+    const doFetch = vi.fn<typeof fetch>(async () => new Response('', { status: 404 }));
+    const error = await postDeployHook(HOOK, doFetch).catch((e: Error) => e);
+    expect(error).toEqual(new Error('Deploy hook answered 404'));
+    expect((error as Error).message).not.toContain('secret-part');
+  });
+
+  it('rejects a request that fails, keeping the secret URL out of the error and its cause', async () => {
+    const doFetch = vi.fn<typeof fetch>(async () => {
+      throw new TypeError(`Failed to parse URL from ${HOOK}`);
+    });
+    const error = (await postDeployHook(HOOK, doFetch).catch((e: Error) => e)) as Error;
+    expect(error).toEqual(new Error('Deploy hook request failed: TypeError'));
+    expect(`${error.message} ${String(error.cause)} ${error.stack}`).not.toContain('secret-part');
   });
 });

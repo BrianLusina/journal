@@ -1,5 +1,5 @@
 import { createGithubProjectSource } from './github/source';
-import { loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
+import { githubProjectSourcesFromEnv, loadProjects, projectSourcesFromEnv, sortProjects } from './aggregate';
 import type { ProjectAdapter, ProjectSource, UnifiedProject } from './types';
 
 vi.mock('./github/source', async importOriginal => {
@@ -170,5 +170,13 @@ describe('projectSourcesFromEnv', () => {
     vi.mocked(createGithubProjectSource).mockClear();
     expect(sources({ GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org' })).toEqual(['github']);
     expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'org', organisation: 'SanctumLabs' });
+  });
+});
+
+describe('githubProjectSourcesFromEnv', () => {
+  it("is the owner's source, then each organisation's with a token, and empty without tokens", () => {
+    expect(githubProjectSourcesFromEnv({ GITHUB_PORTFOLIO_TOKEN: 'gh', GITHUB_PORTFOLIO_TOKEN_SANCTUMLABS: 'org' })).toHaveLength(2);
+    expect(createGithubProjectSource).toHaveBeenLastCalledWith({ token: 'org', organisation: 'SanctumLabs' });
+    expect(githubProjectSourcesFromEnv({})).toEqual([]);
   });
 });
