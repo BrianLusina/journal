@@ -61,3 +61,6 @@ blob-report/
 
 # Astro generated types
 .astro/
+
+# Lighthouse CI reports from a local run (node_modules is ignored above)
+apps/sites/lighthouse/.lighthouseci/

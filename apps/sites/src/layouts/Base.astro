@@ -1,6 +1,8 @@
 ---
 import '@brianlusina/ui/styles.css';
 import { themeScript } from '@brianlusina/ui';
+import { Font } from 'astro:assets';
+import { sentryTags } from '../monitoring';
 
 interface Props {
   title: string;
@@ -10,10 +12,12 @@ interface Props {
 }
 
 const { title, description, canonical, noindex } = Astro.props;
+// Read by sentry.client.config.ts, so the browser's events carry the same tags as the server's.
+const tags = sentryTags(Astro.locals.site?.id, process.env.VERCEL_ENV);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site={tags.site} data-environment={tags.environment}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -25,9 +29,8 @@ const { title, description, canonical, noindex } = Astro.props;
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+    <Font cssVariable="--font-inter" preload={[{ weight: 400 }]} />
+    <Font cssVariable="--font-merriweather" preload={[{ weight: 700 }]} />
   </head>
   <body>
     <slot />

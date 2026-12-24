@@ -57,3 +57,12 @@ export function isVercelInsights(url: string): boolean {
     return false;
   }
 }
+
+/** Whether `url` goes to a Sentry DSN's ingest host (`o<org>.ingest[.<region>].sentry.io`), which tests stub. */
+export function isSentryIngest(url: string): boolean {
+  try {
+    return /\.ingest\.([a-z]+\.)?sentry\.io$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}

@@ -1,9 +1,11 @@
 import type { MiddlewareHandler } from 'astro';
+import { getIsolationScope } from '@sentry/astro';
 import type { RegistryConfig } from './sites/registry';
 import { registry } from './sites/current';
 import { resolveRequest, SITE_COOKIE } from './sites/resolve';
 import { robotsTxt } from './seo/robots';
 import { legacyFolioPath } from './sites/legacy';
+import { sentryTags } from './monitoring';
 
 const EDGE_CACHE = 's-maxage=300, stale-while-revalidate=86400';
 const NO_STORE = 'private, no-store';
@@ -37,6 +39,8 @@ export function createSiteMiddleware(registry: RegistryConfig, vercelEnv: () => 
       { host: request.headers.get('host') ?? url.host, url, cookie: request.headers.get('cookie') ?? '', vercelEnv: vercelEnv() },
       registry,
     );
+    // Before the switch, so redirects and 404s are tagged too. The scope is this request's own.
+    getIsolationScope().setTags(sentryTags(resolution.kind === 'site' ? resolution.site : undefined, vercelEnv()));
 
     switch (resolution.kind) {
       case 'redirect':

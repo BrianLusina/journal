@@ -61,7 +61,7 @@ const ContactForm = () => {
       </div>
       <div>
         {label('email', 'Email')}
-        <input type="email" autoComplete="email" placeholder="your.email@example.com" {...field('email')} />
+        <input type="email" autoComplete="email" placeholder="Your email address" {...field('email')} />
         {error('email')}
       </div>
       <div>

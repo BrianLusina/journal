@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { resolveBaseURL, bypassHeadersFor, expectedAnalytics, isVercelInsights } from './env';
+import { resolveBaseURL, bypassHeadersFor, expectedAnalytics, isVercelInsights, isSentryIngest } from './env';
 
 test('resolveBaseURL trims and drops the trailing slash', () => {
   expect(resolveBaseURL({ E2E_BASE_URL: ' https://x.vercel.app/ ' })).toBe('https://x.vercel.app');
@@ -33,4 +33,13 @@ test('isVercelInsights spots Web Analytics requests, so test runs are not counte
   expect(isVercelInsights('https://folio.brianlusina.com/_vercel/insights/view')).toBe(true);
   expect(isVercelInsights('https://brianlusina.com/insights')).toBe(false);
   expect(isVercelInsights('https://brianlusina.com/_vercel/image?url=x')).toBe(false);
+});
+
+test('isSentryIngest spots requests to a Sentry DSN host, so test runs send no events', () => {
+  expect(isSentryIngest('https://o1.ingest.sentry.io/api/2/envelope/')).toBe(true);
+  expect(isSentryIngest('https://o1.ingest.us.sentry.io/api/2/envelope/')).toBe(true);
+  expect(isSentryIngest('https://o1.ingest.de.sentry.io/api/2/envelope/')).toBe(true);
+  expect(isSentryIngest('https://sentry.io/organizations/x/')).toBe(false);
+  expect(isSentryIngest('https://ingest.sentry.io.example.net/api')).toBe(false);
+  expect(isSentryIngest('not a url')).toBe(false);
 });
