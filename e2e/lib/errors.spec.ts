@@ -42,6 +42,11 @@ test('a CMS answering 404 for a slug it does not have is expected', () => {
   expect(isExpectedFailure('https://b.com/api/notion/posts?limit=10', 404)).toBe(false);
 });
 
+test('Sanity answering 404 for a slug it does not have is expected', () => {
+  expect(isExpectedFailure('https://b.com/api/sanity/posts/perspective', 404)).toBe(true);
+  expect(isExpectedFailure('https://b.com/api/sanity/posts?limit=10', 404)).toBe(false);
+});
+
 test('known defects are tolerated only for their own URL and status', () => {
   const related = 'https://b.com/api/notion/posts?limit=10&category=Life';
   expect(isExpectedFailure(related, 502)).toBe(true);
