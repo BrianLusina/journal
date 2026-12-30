@@ -43,6 +43,12 @@ const CONTENT_TYPES: Record<string, string> = {
 const contentType = (path: string) =>
   CONTENT_TYPES[path.slice(path.lastIndexOf('.') + 1).toLowerCase()] ?? 'application/octet-stream';
 
+/**
+ * A failure that a retry may fix (GitHub or Cloudinary didn't answer, an upload failed), unlike
+ * invalid content. The build-time snapshot fails on one rather than shipping without the image.
+ */
+export class RetryableProjectError extends Error {}
+
 /** The token owner's repos, or `organisation`'s. */
 async function listRepos(client: GithubClient, organisation: string | undefined): Promise<ListedRepo[]> {
   const repos: ListedRepo[] = [];
@@ -76,8 +82,8 @@ async function ingestPrivateImages(
   const wanted = entries.filter(e => e.paths.length);
   if (!wanted.length) return refs;
 
-  const fail = (repo: ListedRepo, path: string, error: unknown) =>
-    errors.push(new Error(`${label(repo)}: image ${path} not ingested: ${(error as Error).message}`));
+  const fail = (repo: ListedRepo, path: string, error: unknown, Kind: new (message: string) => Error = RetryableProjectError) =>
+    errors.push(new Kind(`${label(repo)}: image ${path} not ingested: ${(error as Error).message}`));
   const { query, variables } = blobIdQuery(
     wanted.map(e => ({ owner: e.repo.owner.login, name: e.repo.name, commit: e.commit, paths: e.paths })),
   );
@@ -94,7 +100,8 @@ async function ingestPrivateImages(
       entry.paths.map(async (path, j) => {
         const repo = entry.repo.name;
         const oid = ids[`r${i}`]?.[`o${j}`]?.oid;
-        if (!oid) return fail(entry.repo, path, new Error('not found'));
+        // The file names an image the repo doesn't have: invalid content, which a retry won't fix.
+        if (!oid) return fail(entry.repo, path, new Error('not found'), Error);
         try {
           const { publicId } = await ingest({
             publicId: stableImageId({ repo, path, oid }),

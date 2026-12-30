@@ -64,3 +64,6 @@ blob-report/
 
 # Lighthouse CI reports from a local run (node_modules is ignored above)
 apps/sites/lighthouse/.lighthouseci/
+
+# apps/sites: GitHub projects snapshotted at build time; private repos' content, never committed
+apps/sites/src/content/generated/

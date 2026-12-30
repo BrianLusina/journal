@@ -8,8 +8,9 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "snapshot": "bun ../../packages/cms/scripts/snapshot-github-projects.ts src/content/generated/github-projects.json",
+    "dev": "bun run snapshot && astro dev",
+    "build": "bun run snapshot && astro build",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "astro check",

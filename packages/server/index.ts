@@ -23,5 +23,7 @@ export {
   CACHE_TAGS,
   cacheTagsFor,
   createRevalidateHandler,
+  DEPLOY_HOOK_TIMEOUT_MS,
+  postDeployHook,
   type RevalidatePayload,
 } from './src/revalidate/revalidate';

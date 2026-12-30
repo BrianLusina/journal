@@ -1,7 +1,7 @@
 import type { Ingest, IngestImage } from '@brianlusina/media/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createGithubProjectSource, githubTokenFromEnv } from './source';
+import { createGithubProjectSource, githubTokenFromEnv, RetryableProjectError } from './source';
 
 const COMMIT = '1111111111111111111111111111111111111111';
 const BLOB = 'abcdef0123456789abcdef0123456789abcdef01';
@@ -141,6 +141,29 @@ describe('createGithubProjectSource', () => {
     expect(app.cover?.locator.kind).toBe('cloudinary');
     expect(app.bodyHtml).not.toContain('<img');
     expect(errors.map(e => e.message)).toContain('private-app: image docs/arch.png not ingested: quota exceeded');
+    expect(errors.find(e => e.message.includes('docs/arch.png'))).toBeInstanceOf(RetryableProjectError);
+  });
+
+  it("reports every private image as retryable when GitHub won't give their blob ids", async () => {
+    const listing = fakeFetch(fixture('listing'));
+    const doFetch = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) =>
+      String(init.body ?? '').includes('viewer') ? listing(input, init) : new Response('', { status: 502 }),
+    ) as typeof fetch;
+    const { errors } = await list(doFetch);
+    const images = errors.filter(e => e.message.startsWith('private-app: image'));
+    expect(images.length).toBeGreaterThan(0);
+    for (const error of images) expect(error).toBeInstanceOf(RetryableProjectError);
+  });
+
+  it('reports an image the repo does not have as invalid content, not retryable', async () => {
+    const listing = fakeFetch(fixture('listing'));
+    const doFetch = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) =>
+      String(init.body ?? '').includes('viewer') ? listing(input, init) : Response.json({ data: { r0: { o0: null } } }),
+    ) as typeof fetch;
+    const { errors } = await list(doFetch);
+    const missing = errors.find(e => e.message.endsWith('not ingested: not found'))!;
+    expect(missing).toBeInstanceOf(Error);
+    expect(missing).not.toBeInstanceOf(RetryableProjectError);
   });
 
   it('reports a repo with the topic but no file, and lists the rest', async () => {
@@ -182,6 +205,11 @@ describe('createGithubProjectSource', () => {
 
   it('rejects when GitHub answers with an error', async () =>
     expect(list(fakeFetch({ errors: [{ message: 'Bad credentials' }] }))).rejects.toThrow('GitHub GraphQL error: Bad credentials'));
+
+  it('rejects partial data that comes with an error, so a field GitHub failed to resolve is never read as missing', async () =>
+    expect(
+      list(fakeFetch({ ...(fixture('listing') as object), errors: [{ message: 'Something went wrong' }] })),
+    ).rejects.toThrow('GitHub GraphQL error: Something went wrong'));
 
   it('rejects when the request fails', async () => {
     const failing = vi.fn(async () => new Response('', { status: 502 })) as unknown as typeof fetch;
